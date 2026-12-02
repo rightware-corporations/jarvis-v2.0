@@ -1,0 +1,29 @@
+{
+  "mission": "JRV-REUSE01-C2",
+  "baseline": "b8b26c64afb0c02beb4e831744c6234b710e19f3",
+  "parent": "b8b26c64afb0c02beb4e831744c6234b710e19f3",
+  "report_source": "docs/evidence/int01/e2e-reuse01.json",
+  "findings": [
+    "Old INT01 oracle /84/ passes known spurious 84.0% displayed response.",
+    "Pinned persona tells model to answer calculations directly without tools, contradicting the calculator tool description in presentation launcher.",
+    "DocumentLibrary.revise generates host-labelled percentage annotations and requires sources. Recorded display lacks that label. Exact origin of spurious line unproven."
+  ],
+  "execution": {
+    "command": "node --test /tmp/jrv-c2/calculator-check.test.mjs",
+    "node": "22.16.0",
+    "tests": 4,
+    "passed": 4,
+    "failed": 0,
+    "scope": "exact helper and unit test files, synthetic displayed strings/tool counts",
+    "hashes": {
+      "labs/reuse01/calculator-check.mjs": "5b362813c2e5a2f46480f13cec161e98e6bc246a",
+      "labs/reuse01/calculator-check.test.mjs": "d5a288fbf06556769f70bfc5e31a63fbbe5b8a8e"
+    }
+  },
+  "not_run": [
+    "integrated INT01 after changed assertion",
+    "real calculation with corrected router",
+    "trace proving calculator specifically invoked"
+  ],
+  "limitations": "Fixed fixture-only UI oracle. Positive tool count does not prove specific tool, outcome or mathematical fidelity of all statements. Runtime defect not fixed by test. No modifications to router/persona/model or knowledge verifier."
+}

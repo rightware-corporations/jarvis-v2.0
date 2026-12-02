@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
+import { multiplicationFixtureCheck } from '../reuse01/calculator-check.mjs';
 
 const [ORIGIN, WAV, PDF, OUT, ISSUE] = process.argv.slice(2);
 const host = new URL(ORIGIN).hostname;
@@ -75,7 +76,10 @@ try {
        (greet.headers()['content-type'] ?? '').includes('audio'), `status=${greet.status()}`);
 
   const a1 = await ask(page, 'Quanto é 12 vezes 7?');
-  step('conversa por texto (calculadora)', /84/.test(a1), a1.slice(0, 160).replace(/\n/g, ' '));
+  const calcState = await page.evaluate(async () => (await fetch('/v1/rightware/state')).json());
+  const calcCheck = multiplicationFixtureCheck(a1, calcState.activity?.tool_calls);
+  step('conversa por texto (multiplicação sem percentagem; actividade de ferramentas)', calcCheck.pass,
+       JSON.stringify(calcCheck) + ' ' + a1.slice(0, 160).replace(/\n/g, ' '));
 
   // dictation: push-to-talk with the fake microphone (Kokoro speech "Quanto é doze vezes sete?")
   await page.locator('[data-rw="voice-idle"]').click();
