@@ -11,7 +11,10 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from openjarvis.scheduler.scheduler import ScheduledTask
+try:
+    from openjarvis.scheduler.scheduler import ScheduledTask
+except ImportError as exc:
+    raise unittest.SkipTest("pinned scheduler source required") from exc
 from rightware.control_plane import ControlPlane, Refusal, State, TaskOutcome, TRIAL_COMPARE, failure_outcome
 from rightware.scheduling import ScheduledControlPlane, utc
 from rightware.text_facade import TextFacade
