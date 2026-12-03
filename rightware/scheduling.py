@@ -15,7 +15,7 @@ from openjarvis.scheduler.store import SchedulerStore
 from rightware.control_plane import ControlPlane, Refusal, State, TaskOutcome, TRIAL_COMPARE
 
 PURPOSE = "synthetic_schedule"
-OWNERS = frozenset({"lab:a", "lab:b"})
+OWNERS = frozenset({"lab-a", "lab-b"})
 
 
 def utc(value):
@@ -44,7 +44,8 @@ class _Worker(TaskScheduler):
         return utc(value) if value else None
 
     def _execute_task(self, task):
-        self.host._dispatch(task)
+        if not self._stop_event.is_set():
+            self.host._dispatch(task)
 
     def stop(self):
         # Pinned stop clears the reference even after a timed-out join.
@@ -61,7 +62,8 @@ class ScheduledControlPlane(ControlPlane):
     """
 
     def __init__(self, facade, *, path, owner, session_factory_builder, enabled=False):
-        if enabled is not True or owner not in OWNERS or not callable(session_factory_builder):
+        if (enabled is not True or owner not in OWNERS or getattr(facade, "owner_id", None) != owner
+                or not callable(session_factory_builder)):
             raise PermissionError("explicit synthetic host configuration required")
         super().__init__(facade, enable_trial_compare=True, session_factory_builder=session_factory_builder)
         self._owner = owner
@@ -163,6 +165,30 @@ class ScheduledControlPlane(ControlPlane):
             return db.execute("UPDATE scheduled_tasks SET status='cancelled',next_run=NULL "
                               "WHERE id=? AND status IN ('active','paused')", (task_id,)).rowcount == 1
 
+    def pause_schedule(self, task_id):
+        with self._tx() as db:
+            row = self._owned(db, task_id)
+            if row is None:
+                raise PermissionError("not owned")
+            if row["status"] != "active" or db.execute(
+                    "SELECT 1 FROM rw_schedule_occurrence WHERE task_id=? AND occurrence=?",
+                    (task_id, row["next_run"])).fetchone():
+                return False
+            return db.execute("UPDATE scheduled_tasks SET status='paused' WHERE id=?", (task_id,)).rowcount == 1
+
+    def resume_schedule(self, task_id):
+        with self._tx() as db:
+            row = self._owned(db, task_id)
+            if row is None:
+                raise PermissionError("not owned")
+            # No implicit catch-up or resurrection of an expired/revoked grant.
+            if (row["status"] != "paused" or not row["next_run"]
+                    or not now() < row["next_run"] < row["metadata"]["expires"]
+                    or db.execute("SELECT 1 FROM rw_schedule_occurrence WHERE task_id=? AND occurrence=?",
+                                  (task_id, row["next_run"])).fetchone()):
+                return False
+            return db.execute("UPDATE scheduled_tasks SET status='active' WHERE id=?", (task_id,)).rowcount == 1
+
     def _eligible(self, db, task):
         row = self._owned(db, task.id)
         if not row or row["status"] != "active" or row["next_run"] != task.next_run or not task.next_run:
@@ -186,20 +212,25 @@ class ScheduledControlPlane(ControlPlane):
                           key).rowcount != 1:
                 return False
 
+        admitted = False
+
         def admit():
+            nonlocal admitted
             # Called inside the same ControlPlane execution lock as ordinary tasks.
             with self._tx() as db:
                 if not self._eligible(db, task):
                     return False
-                return db.execute("UPDATE rw_schedule_occurrence SET state='STARTED' "
-                                  "WHERE task_id=? AND occurrence=? AND owner=? AND state='CLAIMED'",
-                                  key).rowcount == 1
+                changed = db.execute("UPDATE rw_schedule_occurrence SET state='STARTED' "
+                                     "WHERE task_id=? AND occurrence=? AND owner=? AND state='CLAIMED'",
+                                     key).rowcount == 1
+            admitted = changed
+            return admitted
 
         evidence = None
         try:
             result = self._run_authorized(TRIAL_COMPARE, admit=admit)
             if isinstance(result, Refusal):
-                state = "NOT_STARTED"
+                state = "UNKNOWN" if admitted else "NOT_STARTED"
             elif type(result) is TaskOutcome and result.capability == TRIAL_COMPARE:
                 # Existing TaskEntry/ControlPlane evidence only. No model text or new verification.
                 state = {State.RESULTADO_VERIFICADO: "SIMULATED", State.TAREFA_CANCELADA: "CANCELLED",
