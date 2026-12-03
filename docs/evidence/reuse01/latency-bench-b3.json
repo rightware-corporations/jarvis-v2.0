@@ -1,0 +1,375 @@
+{
+ "mission": "JRV-REUSE01-B",
+ "classification": "REAL local inference (lab, synthetic prompts, offline)",
+ "model": "qwen3.5:2b",
+ "machine": {
+  "cpus": 4,
+  "arch": "x86_64"
+ },
+ "started": "2026-12-03T07:29:59Z",
+ "A_raw_ollama": {
+  "alternating_num_ctx": [
+   {
+    "num_ctx": 16384,
+    "wall_s": 2.52,
+    "load_s": 0.0,
+    "prompt_tokens": 25,
+    "prompt_s": 0.23,
+    "eval_tokens": 39,
+    "eval_s": 2.22
+   },
+   {
+    "num_ctx": 4096,
+    "wall_s": 16.98,
+    "load_s": 14.55,
+    "prompt_tokens": 25,
+    "prompt_s": 0.25,
+    "eval_tokens": 39,
+    "eval_s": 2.18
+   },
+   {
+    "num_ctx": 16384,
+    "wall_s": 7.36,
+    "load_s": 5.0,
+    "prompt_tokens": 25,
+    "prompt_s": 0.23,
+    "eval_tokens": 39,
+    "eval_s": 2.13
+   },
+   {
+    "num_ctx": 4096,
+    "wall_s": 7.13,
+    "load_s": 4.48,
+    "prompt_tokens": 25,
+    "prompt_s": 0.29,
+    "eval_tokens": 39,
+    "eval_s": 2.36
+   }
+  ],
+  "constant_num_ctx": [
+   {
+    "num_ctx": 16384,
+    "wall_s": 7.15,
+    "load_s": 4.75,
+    "prompt_tokens": 25,
+    "prompt_s": 0.25,
+    "eval_tokens": 39,
+    "eval_s": 2.14
+   },
+   {
+    "num_ctx": 16384,
+    "wall_s": 2.22,
+    "load_s": 0.0,
+    "prompt_tokens": 25,
+    "prompt_s": 0.09,
+    "eval_tokens": 39,
+    "eval_s": 2.08
+   },
+   {
+    "num_ctx": 16384,
+    "wall_s": 2.38,
+    "load_s": 0.0,
+    "prompt_tokens": 25,
+    "prompt_s": 0.09,
+    "eval_tokens": 39,
+    "eval_s": 2.28
+   }
+  ]
+ },
+ "B_stock_openjarvis_engine": [
+  {
+   "kind": "conversa",
+   "seconds": 1.43,
+   "usage": {
+    "prompt_tokens": 22,
+    "prompt_tokens_evaluated": 22,
+    "completion_tokens": 23,
+    "total_tokens": 45
+   }
+  },
+  {
+   "kind": "ferramenta",
+   "seconds": 5.22,
+   "usage": {
+    "prompt_tokens": 22,
+    "prompt_tokens_evaluated": 22,
+    "completion_tokens": 88,
+    "total_tokens": 110
+   }
+  },
+  {
+   "kind": "conversa",
+   "seconds": 3.39,
+   "usage": {
+    "prompt_tokens": 24,
+    "prompt_tokens_evaluated": 24,
+    "completion_tokens": 52,
+    "total_tokens": 76
+   }
+  },
+  {
+   "kind": "ferramenta",
+   "seconds": 14.26,
+   "usage": {
+    "prompt_tokens": 24,
+    "prompt_tokens_evaluated": 24,
+    "completion_tokens": 233,
+    "total_tokens": 257
+   }
+  },
+  {
+   "kind": "conversa",
+   "seconds": 3.97,
+   "usage": {
+    "prompt_tokens": 19,
+    "prompt_tokens_evaluated": 19,
+    "completion_tokens": 59,
+    "total_tokens": 78
+   }
+  }
+ ],
+ "C_rightware_legacy": [
+  {
+   "kind": "conversa",
+   "route": "conversa",
+   "pre_route": null,
+   "tools": [],
+   "router_s": 6.27,
+   "seconds": 12.79,
+   "runner_loads": 1,
+   "reply_chars": 203
+  },
+  {
+   "kind": "ferramenta",
+   "route": "ferramentas",
+   "pre_route": "aritmética",
+   "tools": [
+    "calculator"
+   ],
+   "router_s": 0.0,
+   "seconds": 16.57,
+   "runner_loads": 1,
+   "reply_chars": 163
+  },
+  {
+   "kind": "conversa",
+   "route": "conversa",
+   "pre_route": null,
+   "tools": [],
+   "router_s": 6.15,
+   "seconds": 18.17,
+   "runner_loads": 1,
+   "reply_chars": 558
+  },
+  {
+   "kind": "ferramenta",
+   "route": "ferramentas",
+   "pre_route": "aritmética",
+   "tools": [
+    "calculator"
+   ],
+   "router_s": 0.0,
+   "seconds": 16.8,
+   "runner_loads": 1,
+   "reply_chars": 188
+  },
+  {
+   "kind": "conversa",
+   "route": "conversa",
+   "pre_route": null,
+   "tools": [],
+   "router_s": 6.58,
+   "seconds": 11.71,
+   "runner_loads": 1,
+   "reply_chars": 127
+  }
+ ],
+ "C_rightware_shared": [
+  {
+   "kind": "conversa",
+   "route": "conversa",
+   "pre_route": null,
+   "tools": [],
+   "router_s": 7.24,
+   "seconds": 14.77,
+   "runner_loads": 1,
+   "reply_chars": 328
+  },
+  {
+   "kind": "ferramenta",
+   "route": "ferramentas",
+   "pre_route": "aritmética",
+   "tools": [
+    "calculator"
+   ],
+   "router_s": 0.0,
+   "seconds": 10.93,
+   "runner_loads": 0,
+   "reply_chars": 159
+  },
+  {
+   "kind": "conversa",
+   "route": "conversa",
+   "pre_route": null,
+   "tools": [],
+   "router_s": 1.39,
+   "seconds": 13.04,
+   "runner_loads": 0,
+   "reply_chars": 608
+  },
+  {
+   "kind": "ferramenta",
+   "route": "ferramentas",
+   "pre_route": "aritmética",
+   "tools": [
+    "calculator"
+   ],
+   "router_s": 0.0,
+   "seconds": 9.23,
+   "runner_loads": 0,
+   "reply_chars": 195
+  },
+  {
+   "kind": "conversa",
+   "route": "conversa",
+   "pre_route": null,
+   "tools": [],
+   "router_s": 1.62,
+   "seconds": 6.55,
+   "runner_loads": 0,
+   "reply_chars": 101
+  }
+ ],
+ "C_rightware_shared_cold": [
+  {
+   "kind": "conversa",
+   "route": "conversa",
+   "pre_route": null,
+   "tools": [],
+   "router_s": 6.81,
+   "seconds": 13.73,
+   "runner_loads": 1,
+   "reply_chars": 287
+  },
+  {
+   "kind": "ferramenta",
+   "route": "ferramentas",
+   "pre_route": "aritmética",
+   "tools": [
+    "calculator"
+   ],
+   "router_s": 0.0,
+   "seconds": 11.18,
+   "runner_loads": 0,
+   "reply_chars": 159
+  },
+  {
+   "kind": "conversa",
+   "route": "conversa",
+   "pre_route": null,
+   "tools": [],
+   "router_s": 1.42,
+   "seconds": 17.66,
+   "runner_loads": 0,
+   "reply_chars": 932
+  },
+  {
+   "kind": "ferramenta",
+   "route": "ferramentas",
+   "pre_route": "aritmética",
+   "tools": [
+    "calculator"
+   ],
+   "router_s": 0.0,
+   "seconds": 10.67,
+   "runner_loads": 0,
+   "reply_chars": 228
+  },
+  {
+   "kind": "conversa",
+   "route": "conversa",
+   "pre_route": null,
+   "tools": [],
+   "router_s": 1.63,
+   "seconds": 7.63,
+   "runner_loads": 0,
+   "reply_chars": 198
+  }
+ ],
+ "C_rightware_shared_warm": [
+  {
+   "kind": "conversa",
+   "route": "conversa",
+   "pre_route": null,
+   "tools": [],
+   "router_s": 1.38,
+   "seconds": 5.95,
+   "runner_loads": 0,
+   "reply_chars": 62
+  },
+  {
+   "kind": "ferramenta",
+   "route": "ferramentas",
+   "pre_route": "aritmética",
+   "tools": [
+    "calculator"
+   ],
+   "router_s": 0.0,
+   "seconds": 9.01,
+   "runner_loads": 0,
+   "reply_chars": 159
+  },
+  {
+   "kind": "conversa",
+   "route": "conversa",
+   "pre_route": null,
+   "tools": [],
+   "router_s": 1.61,
+   "seconds": 16.1,
+   "runner_loads": 0,
+   "reply_chars": 883
+  },
+  {
+   "kind": "ferramenta",
+   "route": "ferramentas",
+   "pre_route": "aritmética",
+   "tools": [
+    "calculator"
+   ],
+   "router_s": 0.0,
+   "seconds": 9.44,
+   "runner_loads": 0,
+   "reply_chars": 195
+  },
+  {
+   "kind": "conversa",
+   "route": "conversa",
+   "pre_route": null,
+   "tools": [],
+   "router_s": 1.48,
+   "seconds": 6.17,
+   "runner_loads": 0,
+   "reply_chars": 97
+  }
+ ],
+ "V_voice": {
+  "stt": {
+   "audio_bytes": 360748,
+   "cold_s_incl_load": 1.61,
+   "first_call_s": 1.47,
+   "warm_s": 0.93,
+   "text_chars": 20
+  },
+  "tts": {
+   "short_chars": 60,
+   "cold_short_s_incl_load": 2.86,
+   "cold_cache": "miss",
+   "long_chars": 320,
+   "warm_long_s": 6.55,
+   "long_audio_s": 23.06,
+   "repeat_short_s": 0.0,
+   "repeat_cache": "hit"
+  }
+ },
+ "finished": "2026-12-03T07:35:26Z"
+}
