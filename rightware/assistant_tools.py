@@ -134,7 +134,8 @@ class ToolChatAdapter:
 
     def reply(self, text: str, history: tuple[tuple[str, str], ...]) -> str:
         from rightware.agent.session import AgentSession
-        from rightware.calculator import arithmetic_intent, clean_history, receipt_lines, strip_imitated_receipts
+        from rightware.calculator import (arithmetic_intent, clean_history, direct_claim_line, receipt_lines,
+                                          strip_imitated_receipts)
         history = clean_history(history)            # REUSE01-B3: host receipt lines never reach the model
         with self._lock:
             self._phase, self._since = "A interpretar", self._clock()
@@ -167,6 +168,8 @@ class ToolChatAdapter:
                 finally:
                     if memory is not None and base is not None:
                         self.direct.system_prompt = base
+                out = strip_imitated_receipts(out)
+                out += direct_claim_line(out)            # REUSE01-B3: real INT01 run6 "[Fonte: Calculadora exacta]"
                 if memory is not None:
                     out = memory.strip_imitated(out)
                     out += memory.annotate(out, [])

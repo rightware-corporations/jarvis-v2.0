@@ -318,6 +318,21 @@ class B3Retry(unittest.TestCase):
         for ans in ("Cálculo feito com a calculadora:  23 × 19 = 437", "Calculei usando a calculadora: 36"):
             self.assertIn("afirma ter usado", receipt_lines((), [], asked=True, question="q", answer=ans)[0], ans)
 
+    def test_direct_route_claim_is_flagged(self):
+        # REAL INT01 run6: router → conversa; answer '… = 48,0 [Fonte: Calculadora exacta]' with no tool at all
+        class D(Direct):
+            def reply(self, text, history):
+                return "240 × 20 / 100 = 48,0 [Fonte: Calculadora exacta]"
+        a = ToolChatAdapter("fake", sites=(), persona="P", allow=("calc",), extra_tools_factory=calculator_tools,
+                            router=Router("conversa"), direct=D(), engine_factory=lambda: Scripted([]))
+        out = a.reply("E se forem 20%?", (("user", "Quanto é 15% de 240?"), ("assistant", "36.")))
+        self.assertIn("nesta resposta não foi executada nenhuma ferramenta", out)
+
+    def test_plain_direct_answer_is_untouched(self):
+        a = ToolChatAdapter("fake", sites=(), persona="P", allow=("calc",), extra_tools_factory=calculator_tools,
+                            router=Router("conversa"), direct=Direct(), engine_factory=lambda: Scripted([]))
+        self.assertEqual(a.reply("Olá", ()), "Resposta directa.")
+
     def test_false_claim_flagged_even_without_detected_intent(self):
         from rightware.calculator import receipt_lines
         lines = receipt_lines((), [], asked=False, question="E se forem 20%?",

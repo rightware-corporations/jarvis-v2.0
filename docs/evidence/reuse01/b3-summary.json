@@ -1,0 +1,26 @@
+{
+ "mission": "JRV-REUSE01-B3", "agent": "Claude", "date": "2026-12-03", "baseline": "397ecc0da95122814e16f215e28c3511ffef7923",
+ "environment": "cloud container 4 vCPU x86_64 CPU-only 16 GB; Ollama 0.40.15; qwen3.5:2b Q8_0 (already present); offline; synthetic data only",
+ "B3_A_regression_at_baseline": {
+  "python_unittest_discover": "872 OK (skipped=6)", "node_calculator_check": "4/4 PASS",
+  "frontend_check": "tsc rc=0; Vitest 22 files / 121 tests PASS",
+  "labs/reuse01/memory_store_probe.py": "7/7 PASS (exit 0)", "labs/reuse01/scheduler_guard_lab.py": "7/7 PASS (exit 0)",
+  "labs/reuse01/scheduler_recovery_lab.py": "10/10 PASS (exit 0)",
+  "command": "PYTHONPATH=.:vendor/openjarvis/src .runtime/gui/venv/bin/python labs/reuse01/<lab>.py (full pinned checkout)"},
+ "B3_A_regression_final": {"python_unittest_discover": "907 OK (skipped=6)", "tests.test_reuse01_b2_calculator": "36/36 PASS"},
+ "B3_C_real_int01_runs": [
+  {"file": "e2e-b3-run1.json", "result": "28/30", "failures": "15% and EN: calculator not run; model imitated a receipt ('✓ Execução da calculadora do OpenJarvis … #3'); host warning correct"},
+  {"file": "e2e-b3-run2.json", "result": "28/30", "failures": "imitation removed; later turns still skip the tool and claim 'A calculadora confirma'"},
+  {"file": "e2e-b3-run3.json", "result": "28/30", "failures": "retry with history still skipped the tool; 'feito com a calculadora' claim not caught"},
+  {"file": "e2e-b3-run4.json", "result": "27/30", "failures": "retry without history calls the tool; model built 15*240 for '15% de 240' (receipt exposed it); follow-up false claim flagged; EN answered in PT"},
+  {"file": "e2e-b3-run5.json", "result": "29/30", "failures": "EN answered in PT; receipt expression rendered '2319' (Markdown ate '*')"},
+  {"file": "e2e-b3-run6.json", "result": "29/30", "failures": "EN answered in PT (calculation correct with receipt); display fixed; follow-up via direct route carried '[Fonte: Calculadora exacta]' unflagged → fixed after run6 (unit-tested only)"}],
+ "B3_D_benchmark": {"file": "latency-bench-b3.json", "five_prompts_total_s": {"baseline_27_11_legacy": 71.7, "baseline_27_11_shared": 59.0,
+   "legacy_rerun": 76.0, "current": 54.5, "current_cold": 60.9, "current_warm": 46.7},
+   "runner_loads": {"legacy_rerun": 5, "current": 1, "cold": 1, "warm": 0},
+   "per_turn": "calculation turns 9-11 s with the calculator actually executed and no router turn; router turn 1.4-1.6 s warm, 6-7 s when it carries a model load; conversation turns 6-16 s dominated by generation length",
+   "stock_openjarvis_engine_5_prompts_s": 28.3, "stock_note": "no persona, tools, memory or receipts: not functionally equivalent",
+   "stt_whisper_base_int8": {"audio_bytes": 360748, "first_call_s": 1.47, "warm_s": 0.93},
+   "tts_kokoro_onnx": {"short_60_chars_cold_incl_load_s": 2.86, "long_320_chars_s": 6.55, "long_audio_s": 23.06, "cached_repeat_s": 0.0}},
+ "open": ["EN question answered in PT (2B model + PT persona) in runs 4-6", "contextual follow-ups ('E se forem 20%?') are not detected as calculations; answered by the model, unverified (host flags false claims)", "direct-route claim flag after run6 not yet re-run in INT01", "physical microphone NOT_RUN (separate authorisation)", "persistent hosting BLOCKED"]
+}

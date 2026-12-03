@@ -83,7 +83,7 @@ RECEIPT_LABEL = re.compile(r"^\s*[*_>\-•]*\s*[✓⚠]?\s*Recibo do anfitri[aã
 # expressão … — #3") without any calculator run. Any line claiming a receipt/execution of the calculator is host-owned.
 IMITATION = re.compile(r"recibo do anfitri[aã]o|execu[cç][aã]o da calculadora|calculadora do openjarvis|"
                        r"openjarvis calculator|calculator (?:receipt|execution)|^\W*[✓✔✅]\W*.*\bcalculad", re.I)
-CLAIM_USE = re.compile(r"\b(?:a\s+calculadora\s+(?:confirm|mostr|indic|d[áa]|deu|devolv|calcul)|usei\s+a\s+calculadora|"
+CLAIM_USE = re.compile(r"\b(?:fonte\s*:\s*calculadora|a\s+calculadora\s+(?:confirm|mostr|indic|d[áa]|deu|devolv|calcul)|usei\s+a\s+calculadora|"
                        r"(?:com|pela|na|usando|utilizando)\s+(?:a\s+)?calculadora|feito\s+com\s+(?:a\s+)?calculadora|calculator\s+(?:confirm|show|gave|return)|"
                        r"(?:used|using)\s+the\s+calculator)", re.I)
 _PCT_SIGN = re.compile(r"\d\s*%|por\s*cento", re.I)
@@ -92,6 +92,14 @@ _PCT_SIGN = re.compile(r"\d\s*%|por\s*cento", re.I)
 def strip_imitated_receipts(answer: str) -> str:
     """The HOST owns receipt lines: model lines imitating them are removed before the real ones are appended."""
     return "\n".join(line for line in answer.split("\n") if not (RECEIPT_LABEL.match(line) or IMITATION.search(line)))
+
+
+def direct_claim_line(answer: str) -> str:
+    """Direct (no-tool) path: no calculator can have run, so any claim of using it is flagged by the host."""
+    if CLAIM_USE.search(answer or ""):
+        return ("\n\n⚠ Recibo do anfitrião: a resposta afirma ter usado a calculadora, mas nesta resposta não foi "
+                "executada nenhuma ferramenta — não a considere verificada.")
+    return ""
 
 
 def clean_history(history) -> tuple:

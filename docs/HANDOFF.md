@@ -4964,3 +4964,36 @@ Local mode is unchanged.
 - Added `rightware/gui/delivery.py::validate_trial_scope` (971230ec99eaec018421df6916a6483a77535015) and minimal explicit `--tarefa-ensaio` launcher flag (0be05f408306892fe0de1adf147437feec5dd705), default OFF; passes trial=True to existing build_app only when one declared synthetic lab owner, no static-owner override or public-origin. No voice/router change. Shared launcher patch checked unchanged blob before write; Claude should reconcile before next launch. This is local-only P1 synthetic file comparison, not real Windows/filesystem access, no Goose enablement or actual task execution. Existing launcher offline replay is not live web; new network and private access window require separate explicit approval.
 - Tests 2ecf279c151980c107bec2be39fd63e33e657a3a; extended existing read-only CI gate 7ae90155659c5d6a9dce6eed103dfaa07efad904. Direct sandbox git ls-remote BLOCKED DNS. Actual GitHub Actions 47058074817 job 144086377737 SUCCESS, exact vendor pin checked; `python3 -m unittest tests.test_reuse01_e2f_scheduling.SchedulingBoundary tests.test_delivery_task_launcher -v` 12/12 OK, 2.128s: nine existing scheduler tests and three delivery tests (scope rejection, actual launcher AST flag/guard, real GUI build_app with controlled text/inner, task API request yields authorization and no execution; default remains 409). No real P1 executor run or physical browser, model, network, deployment, user data or paid service in this cycle. HUD CI 47058074746 last in progress.
 - Delivery still BLOCKED: persistent host not provisioned, physical mic and playback not accepted, live research authorization and user-visible actual task effects outstanding. Next: reconcile Claude's current B3 real results, fresh explicit bounded private operator voice window and separate authorized live research/host plan; no public P1 tasks until owner-scoped control boundary validated. Local synthetic P1 launcher command for existing authorized model runtime: `.../python -m labs.presentation.serve --offline --donos operador=lab:operador --documentos --tarefa-ensaio` (add --voz only if prepared); inference requires operator's explicit authorization for that run; no command executed here. No claim of delivery to Charles. HANDOFF-LAST.
+
+## CHECKPOINT — 03/12/2026: JRV-REUSE01-B3 — integrated regression, receipt integrity, real Qwen INT01, latency (Claude)
+- HANDOFF-FIRST: fast-forwarded to `397ecc0` and reconciled ChatGPT C3, E2-A/B, E2-C/D/E, the B2/E2 review, and E2-F1 (`376cfd8`, merged during the cycle, HANDOFF only). No ChatGPT component (memory, Scheduler, knowledge, tasks) was changed. Vendor pin unchanged. Operator authorisation used: real inference with the existing Qwen, synthetic data only. No downloads, external window, deployment or merge.
+- **B3-A (at baseline 397ecc0, full pinned checkout):** Python 872 OK (skipped=6); Node `calculator-check` 4/4; frontend tsc 0 + Vitest 121/121; `memory_store_probe` 7/7, `scheduler_guard_lab` 7/7, `scheduler_recovery_lab` 10/10 (each exit 0, `PYTHONPATH=.:vendor/openjarvis/src`). Final HEAD: Python 907 OK (skipped=6).
+- **B3-B (answers the ChatGPT review):**
+  - Each receipt is bound to ITS outcome by the ledger's own key (`canonical(tool, params)` stored as `args_sha256` in the calculator evidence), one-to-one, not by order.
+  - Denied, orphan, late, not-executed, timed-out and unbound calls never count, and each is listed.
+  - The receipt says "prova a execução, não a correcção da resposta"; results that do not appear in the final answer are flagged.
+  - Pre-route tightened: weak operators (/, x, " - ", mais/menos) need an explicit ask or a bare expression; dates, times, versions, identifiers and phone numbers are excluded.
+  - A runtime batch over the budget is refused whole by the existing AgentPolicy (asserted).
+  - The state exposes a receipt summary (seq/tool/status/executed/binding, no content).
+  - Tests: `tests.test_reuse01_b2_calculator` 36/36, covering binding by hash, identical expressions, 5 non-counting states, a mixed document/number intent table, and tool availability for other intents.
+- **B3-C real INT01, 6 runs** (`docs/evidence/int01/e2e-b3-run1..6.json`, tokens 0): 28 → 28 → 28 → 27 → 29 → **29/30**. Each run exposed a real defect, fixed with an evidence-named test:
+  1. Receipt imitation in other wording → host-owned filter, and host receipt lines removed from the model history.
+  2. Later turns skip the tool and claim "A calculadora confirma" → ONE bounded host retry, only if nothing was executed and the run was not halted. The retry runs **without history**: run3 showed history makes the 2B model copy earlier direct answers. A detected calculation always carries its own numbers.
+  3. False calculator claims are flagged ("com a calculadora", "Fonte: Calculadora", including the direct path after run6).
+  4. The 2B model wrote `15*240` for "15% de 240" (the receipt exposed it) → the tool definition now shows `Y*X/100`.
+  5. Markdown rendered `23*19` as "2319" → the expression is code-formatted. Run6 confirms the real UI shows `23*19`.
+  - Run6 PASS: multiplication receipt (state + text), complex `((1250-830)/7+√144=72)`, legitimate 15% de 240 = 36 with receipt, contextual follow-up 48, memory teach/recall in a new conversation, PDF upload + value/page, document/memory deletion, synthetic voice (transcribe, playback, VAD, punctuation rejection, manual fallback), B6 auth and Issa isolation.
+  - **Remaining FAIL (runs 4–6):** "What is 23 times 19?" is answered in Portuguese (437 correct, calculator receipt present). This is a 2B model + Portuguese persona language limit; not masked.
+- **B3-D real benchmark** (`docs/evidence/reuse01/latency-bench-b3.json`, same 5 prompts/order as 27/11; legacy re-run includes the current calculator wiring):
+  - legacy num_ctx 76.0 s / 5 loads; **current 54.5 s / 1 load** (−28 % vs legacy re-run; −7.6 % vs 59.0 s on 27/11, now with the calculator really executed on both calculation turns); cold 60.9 s; warm 46.7 s / 0 loads.
+  - Calculation turns 9–11 s, no router turn. Router 1.4–1.6 s warm. Conversation turns are generation-bound.
+  - Stock OpenJarvis engine 28.3 s, but it has no persona, tools, memory or receipts, so it is not equivalent.
+  - STT Whisper base: 1.47 s first call / 0.93 s warm for 360 KB of synthetic speech. TTS Kokoro: 2.86 s short cold, 6.55 s for 320 characters (23 s of audio), cache hit 0 s.
+- **Open / NOT_RUN:**
+  - The English-answer language rule (proposal: host language hint per message, needs agreement because the persona is shared).
+  - Contextual follow-ups are not detected as calculations; the answer is model-only, but false claims are flagged.
+  - The direct-route claim flag after run6 is unit-tested only.
+  - Physical microphone needs a separate authorisation (protocol in `JRV_REUSE01B2_PHYSICAL_VOICE_PROTOCOL.md`).
+  - Persistent hosting BLOCKED.
+  - The A3 completion gate could later replace the adapter retry; it requires a core change because it is browser-catalogue-bound.
+- Summary evidence `docs/evidence/reuse01/b3-summary.json`. Next gate: decide the language-hint approach; INT01 re-run on the final commit; physical voice window.
