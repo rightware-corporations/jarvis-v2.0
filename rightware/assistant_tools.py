@@ -132,6 +132,7 @@ class ToolChatAdapter:
 
     def reply(self, text: str, history: tuple[tuple[str, str], ...]) -> str:
         from rightware.agent.session import AgentSession
+        from rightware.calculator import arithmetic_intent, receipt_lines, strip_imitated_receipts
         with self._lock:
             self._phase, self._since = "A interpretar", self._clock()
             persona, mem_info, mem_intent = self.persona, None, False
@@ -149,8 +150,12 @@ class ToolChatAdapter:
                 block = documents.context_block(text)
                 doc_intent = bool(block)              # policy: document questions go to the tools path
                 persona += block
+            # REUSE01-B2: unequivocal calculations go to the tool path deterministically (no router turn, no model
+            # arithmetic on the direct path); ambiguous text still goes to the router. Permissions are unchanged:
+            # the tool path applies the same AgentPolicy.
+            calc_intent = arithmetic_intent(text)
             if (self.router is not None and self.direct is not None and not mem_intent and not doc_intent
-                    and self.router(text, tuple(history)) == "conversa"):
+                    and not calc_intent and self.router(text, tuple(history)) == "conversa"):
                 base = getattr(self.direct, "system_prompt", None)
                 if memory is not None and base is not None:
                     self.direct.system_prompt = persona                 # same persona + this turn's recalled memory
@@ -163,7 +168,7 @@ class ToolChatAdapter:
                     out = memory.strip_imitated(out)
                     out += memory.annotate(out, [])
                 self._last = {"completion": "ANSWERED_DIRECT", "sources": [], "tools": [], "halted": None, "flags": [],
-                              "tool_calls": 0, "route": "conversa", "memory": mem_info,
+                              "tool_calls": 0, "route": "conversa", "memory": mem_info, "pre_route": None,
                               "route_s": getattr(self.router, "last", {}).get("seconds")}
                 self._phase, self._since = "Resposta concluída", self._clock()
                 return out
@@ -193,9 +198,13 @@ class ToolChatAdapter:
             finally:
                 self._session = None
             log = list(getattr(getattr(session, "_policy", None), "log", []) or [])
+            receipts = tuple(getattr(session, "receipts", ()) or ())
             self._last = {"completion": result.completion, "sources": [s.get("final_url") for s in result.sources],
                           "tools": [o.tool for o in result.outcomes], "halted": result.halted, "flags": result.flags,
                           "tool_calls": len(log), "route": "ferramentas" if self.router is not None else None,
+                          "pre_route": "aritmética" if calc_intent else None,
+                          "receipts": [{"seq": r.sequence, "tool": r.tool, "status": r.status, "executed": r.executed,
+                                        "binding": r.binding} for r in receipts][:12],
                           "research": result.verification.get("research"),
                           "denials": [(e.get("tool"), e.get("reason")) for e in log if not e.get("allowed")][:10],
                           "memory": mem_info,
@@ -207,6 +216,11 @@ class ToolChatAdapter:
                 if callable(clean):                        # remove model lines imitating host labels first
                     out, _ = clean(out)
                 out += self.post_check(out, records(), text)
+            if "calculator" in (extra or {}):        # REUSE01-B2: which tool actually ran, from the receipt ledger
+                out = strip_imitated_receipts(out)
+                calc_lines = receipt_lines(receipts, result.outcomes, asked=calc_intent, question=text, answer=out)
+                if calc_lines:
+                    out += "\n\n" + "\n".join(calc_lines)
             if documents is not None:               # document sources/verification from the host only
                 out = "\n".join(l for l in out.split("\n")
                                 if not re.match(r"^\s*[*_>\-•]*\s*(Fonte: documento|[✓⚠]?\s*Verifica[cç][aã]o do "

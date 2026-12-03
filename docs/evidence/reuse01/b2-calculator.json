@@ -1,0 +1,21 @@
+{
+ "mission": "JRV-REUSE01-B2", "agent": "Claude", "date": "2026-12-03", "baseline": "36ae6405349537f90d526cf2e9a4719581debfbb",
+ "classification": "UNIT/FAKE (scripted engine) + REAL pinned OpenJarvis CalculatorTool arithmetic; NO real model inference",
+ "reuse": {"arithmetic": "vendor/openjarvis/src/openjarvis/tools/calculator.py::CalculatorTool (pin f21d902, unchanged)",
+           "receipts": "rightware/agent/receipts.py::ReceiptLedger via AgentSession(receipts=True) (existing)",
+           "decision": "INTEGRATE + small ADAPT (definition/pre-route/receipt lines); no new arithmetic engine"},
+ "contradiction": {"before": "rightware/persona.py: 'cumprimentos, conversa, cálculos e conhecimento geral respondes directamente, sem ferramentas' vs calculator tool 'não faças contas de cabeça'",
+                   "after": "with calculator enabled: 'Contas com números fazes SEMPRE com a calculadora … não acrescentes percentagens nem fórmulas que o Issa não pediu'; without calculator: unchanged"},
+ "percentage_origin": {
+   "observed": "INT01 e2e-reuse01 step 'conversa por texto (calculadora)': '12 × 7 = 84,0.  Cálculo: (12 × 7) / 12 × 100 = 84,0%.  O que foi feito: Multiplicação direta de 12 por 7.'",
+   "host_components_ruled_out": ["no RIGHTWARE source emits 'Cálculo:' or 'O que foi feito' (grep rightware/ labs/)",
+     "knowledge verifier (rightware/knowledge/library.py revise) only emits lines prefixed 'Verificação do anfitrião (cálculo)' and needs read document sources",
+     "presentation annotate() only emits 'Fonte:' / 'Verificação do anfitrião' lines for FX/research records"],
+   "conclusion": "model-generated text (FACT: no host producer). Contributing prompt factors (HYPOTHESIS, not proven without inference): the old tool example '(50000-35000)/50000*100' has the same shape as the spurious '(12 × 7) / 12 × 100'; persona finance rule 'mostra os cálculos'. Whether the calculator ran in that turn is UNKNOWN: no per-tool receipt was shown then.",
+   "mitigation": "neutral tool example + explicit 'multiplica por 100 só quando pedida'; host flags an unasked percentage not computed by the calculator"},
+ "tests": {"tests.test_reuse01_b2_calculator": "14/14 PASS", "full unittest discover -s tests": "872 OK (skipped=6)",
+           "node --test labs/reuse01/calculator-check.test.mjs": "4/4 PASS"},
+ "latency": {"pre_route": "unequivocal calculations skip the router turn (measured 27/11: router ≈1.5 s warm, 5.9–7.2 s on first turn)",
+             "real_measurement": "NOT_RUN (real inference not specifically authorised in B2)"},
+ "not_run": ["real-model calculator journey (INT01 E2E on this HEAD)", "physical microphone", "latency re-measurement"]
+}

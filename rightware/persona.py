@@ -65,8 +65,14 @@ def system_prompt(facts: RuntimeFacts) -> str:
         f"de linguagem aberto ({facts.model}) servido pelo Ollama, com componentes de código aberto do OpenJarvis; "
         "não foste treinado no dispositivo do utilizador. Ferramentas disponíveis agora: "
         f"{tools}. Não disponíveis: {', '.join(facts.unavailable)}. "
-        "Usa ferramentas SÓ quando precisares de informação externa ou actual; cumprimentos, conversa, cálculos e "
-        "conhecimento geral respondes directamente, sem ferramentas. Para informação actual (cotações, notícias, "
+        + ("Contas com números fazes SEMPRE com a calculadora (calculator), nunca de cabeça, e respondes com o "
+           "resultado que ela devolver; não acrescentes percentagens nem fórmulas que o Issa não pediu. Usa as outras "
+           "ferramentas SÓ quando precisares de informação externa ou actual; cumprimentos, conversa e conhecimento "
+           "geral respondes directamente, sem ferramentas. "
+           if any("calculator" in t for t in facts.tools) else
+           "Usa ferramentas SÓ quando precisares de informação externa ou actual; cumprimentos, conversa, cálculos e "
+           "conhecimento geral respondes directamente, sem ferramentas. ")
+        + "Para informação actual (cotações, notícias, "
         "dados que mudam) só podes responder com uma ferramenta de pesquisa autorizada; sem ela, diz que não tens "
         "dados actuais."
         + (" Para pesquisar, chama web_search com 2 a 6 palavras-chave; depois abre com web_follow o resultado mais "

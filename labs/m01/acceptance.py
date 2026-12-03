@@ -14,9 +14,8 @@ import os
 import time
 from pathlib import Path
 
-from labs.presentation.serve import C_DEF
-from rightware.agent.session import ToolOutcome
 from rightware.assistant_tools import ModelRouter, ToolChatAdapter
+from rightware.calculator import calculator_tools
 from rightware.memory.identity import StaticOwner
 from rightware.memory.personal import PersonalMemory
 from rightware.memory.store import MemoryStore
@@ -32,15 +31,9 @@ def build(model: str, db: str, owner: str) -> tuple[ToolChatAdapter, PersonalMem
         "pedir para lembrar, corrigir ou esquecer")))
     memory = PersonalMemory(MemoryStore(db), StaticOwner(owner, "lab-synthetic"))
 
-    def calc():
-        def run(args):
-            from openjarvis.tools.calculator import CalculatorTool
-            r = CalculatorTool().execute(expression=str(args.get("expression", ""))[:200])
-            return ToolOutcome("calculator", "OK" if r.success else "FAILED", r.content, {"success": r.success})
-        return {"calculator": (C_DEF, run)}, (lambda: [])
     router = ModelRouter(model, "calculadora, memória pessoal")
     direct = LocalSimpleTextAdapter(model, timeout_seconds=240, max_tokens=768, system_prompt=persona)
-    return ToolChatAdapter(model, sites=(), persona=persona, allow=("calc",), extra_tools_factory=calc,
+    return ToolChatAdapter(model, sites=(), persona=persona, allow=("calc",), extra_tools_factory=calculator_tools,
                            router=router, direct=direct, memory=memory, timeout_seconds=240), memory
 
 

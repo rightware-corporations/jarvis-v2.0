@@ -20,6 +20,7 @@ from rightware.agent.policy import ToolDef
 from rightware.agent.session import ToolOutcome
 from rightware.agent.web import WebRefused
 from rightware.assistant_tools import ToolChatAdapter
+from rightware.calculator import CALC_DEF, run_calculator
 from rightware.gui.server import build_app, serve
 from rightware.persona import RuntimeFacts, system_prompt
 
@@ -33,10 +34,7 @@ FX_DEF = ToolDef("get_exchange_rate", TOOL_SPEC["function"]["description"],
                   "quote_currency": {"type": "string", "maxLength": 3, "description": "ISO: MZN ou USD"},
                   "reference_date": {"type": "string", "maxLength": 10, "description": "AAAA-MM-DD ou latest"}},
                  ("base_currency",), session_flag="fx", consequential=False, max_calls=4)
-C_DEF = ToolDef("calculator", "Calcula uma expressão matemática exacta (ex.: (50000-35000)/50000*100). Usa para "
-                "qualquer conta com números; não faças contas de cabeça.",
-                {"expression": {"type": "string", "maxLength": 200, "description": "expressão matemática"}},
-                ("expression",), session_flag="calc", consequential=False, max_calls=6)
+C_DEF = CALC_DEF                                   # REUSE01-B2: one product definition (rightware.calculator)
 R_DEF = ToolDef("web_research", RSPEC["function"]["description"],
                 {"query": {"type": "string", "maxLength": 120, "description": "2 a 6 palavras-chave"},
                  "language": {"type": "string", "enum": ["pt", "en"], "maxLength": 2, "description": "pt ou en"}},
@@ -200,11 +198,8 @@ if __name__ == "__main__":
             r = rt(args.get("query", ""), args.get("language", "pt"))
             return ToolOutcome("web_research", "OK" if r["status"] == "OK" else "FAILED",
                                json.dumps(r, ensure_ascii=False), {"status": r["status"]})
-        def run_c(args):                               # REUSE: the pinned OpenJarvis CalculatorTool (safe AST eval)
-            from openjarvis.tools.calculator import CalculatorTool
-            r = CalculatorTool().execute(expression=str(args.get("expression", ""))[:200])
-            return ToolOutcome("calculator", "OK" if r.success else "FAILED", r.content, {"success": r.success})
-        return ({"get_exchange_rate": (FX_DEF, run_fx), "web_research": (R_DEF, run_r), "calculator": (C_DEF, run_c)},
+        return ({"get_exchange_rate": (FX_DEF, run_fx), "web_research": (R_DEF, run_r),
+                 "calculator": (C_DEF, run_calculator)},
                 lambda: fx.records + rt.records)
 
     tool_list = ("calculadora exacta (calculator) para qualquer conta",
