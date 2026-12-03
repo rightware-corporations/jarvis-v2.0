@@ -78,12 +78,25 @@ def arithmetic_intent(text: str) -> bool:
 
 # -- host receipt ---------------------------------------------------------------------------------------------------
 RECEIPT_LABEL = re.compile(r"^\s*[*_>\-•]*\s*[✓⚠]?\s*Recibo do anfitri[aã]o", re.I)
+# B3 (real Qwen INT01): the model imitated receipts with OTHER wording ("✓ Execução da calculadora do OpenJarvis:
+# expressão … — #3") without any calculator run. Any line claiming a receipt/execution of the calculator is host-owned.
+IMITATION = re.compile(r"recibo do anfitri[aã]o|execu[cç][aã]o da calculadora|calculadora do openjarvis|"
+                       r"openjarvis calculator|calculator (?:receipt|execution)|^\W*[✓✔✅]\W*.*\bcalculad", re.I)
 _PCT_SIGN = re.compile(r"\d\s*%|por\s*cento", re.I)
 
 
 def strip_imitated_receipts(answer: str) -> str:
     """The HOST owns receipt lines: model lines imitating them are removed before the real ones are appended."""
-    return "\n".join(line for line in answer.split("\n") if not RECEIPT_LABEL.match(line))
+    return "\n".join(line for line in answer.split("\n") if not (RECEIPT_LABEL.match(line) or IMITATION.search(line)))
+
+
+def clean_history(history) -> tuple:
+    """Host receipt lines are not conversation: remove them (and imitations) from previous assistant turns before
+    the model or the router sees the history, so the model does not learn to reproduce them."""
+    out = []
+    for role, text in tuple(history or ()):
+        out.append((role, strip_imitated_receipts(text) if role == "assistant" and isinstance(text, str) else text))
+    return tuple(out)
 
 
 def _num(s: str) -> float | None:

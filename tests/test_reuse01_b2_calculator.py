@@ -234,6 +234,34 @@ class B3Binding(unittest.TestCase):
 
 
 @unittest.skipIf(ToolChatAdapter is None, "pinned OpenJarvis venv required")
+class B3Imitation(unittest.TestCase):
+    """Observed with REAL Qwen (INT01 B3, 03/12): no calculator run, but the answer carried
+    '✓ Execução da calculadora do OpenJarvis: expressão completa 15*240/100 — #3.'"""
+
+    def test_observed_imitation_wording_is_removed_and_flagged(self):
+        a = ToolChatAdapter("fake", sites=(), persona="P", allow=("calc",), extra_tools_factory=calculator_tools,
+                            engine_factory=lambda: Scripted([say(
+                                "15% de 240 = 36,0.\n✓ Execução da calculadora do OpenJarvis: expressão completa "
+                                "15*240/100 — #3.")]))
+        out = a.reply("Quanto é 15% de 240?", ())
+        self.assertNotIn("Execução da calculadora", out)
+        self.assertIn("nenhuma calculadora foi executada", out)
+        self.assertIn("36,0", out)                                   # the model's own answer line is kept
+
+    def test_host_receipt_lines_never_reach_the_model_in_history(self):
+        eng = Scripted([call("calculator", {"expression": "240*20/100"}), say("48.")])
+        a = ToolChatAdapter("fake", sites=(), persona="P", allow=("calc",), extra_tools_factory=calculator_tools,
+                            engine_factory=lambda: eng)
+        hist = (("user", "Quanto é 15% de 240?"),
+                ("assistant", "36.\n\n✓ Recibo do anfitrião: calculadora do OpenJarvis executada 1 vez(es) — #1: "
+                              "15*240/100 = 36.0. O recibo prova a execução, não a correcção da resposta."))
+        a.reply("Calcula 20% de 240", hist)
+        seen = " ".join(str(c) for msgs in eng.seen for _, c in msgs)
+        self.assertNotIn("Recibo do anfitrião", seen)
+        self.assertIn("36.", seen)                                   # the conversation itself is preserved
+
+
+@unittest.skipIf(ToolChatAdapter is None, "pinned OpenJarvis venv required")
 class B3OtherIntents(unittest.TestCase):
     NOT_ARITHMETIC = ["Lembra-te que a versão 2.1.3 saiu ontem", "A fatura INV-2025-0012 está paga?",
                       "O meu ecrã é 1920x1080", "A reunião é dia 27/11", "Liga para +258841234567",

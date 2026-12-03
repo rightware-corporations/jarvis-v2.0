@@ -91,7 +91,7 @@ try {
     const a = await ask(page, q);
     const secs = ((Date.now() - t0) / 1000).toFixed(1);
     const st = await lastState();
-    const m = modelPart(a);
+    const m = modelPart(a).slice(a.startsWith(q) ? q.length : 0);        // answer only, without the question echo
     const valueInAnswer = new RegExp(`(?<![\\d.,])${v}(?:[.,]0+)?(?![\\d]|[.,]\\d)`).test(m);
     const rec = receiptOk(a, v) && execCalc(st) > 0;
     const unaskedPct = /não foi pedida/.test(a) || (pct === 'none' && /%|por cento|percent/i.test(m));

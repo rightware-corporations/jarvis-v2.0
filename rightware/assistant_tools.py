@@ -132,7 +132,8 @@ class ToolChatAdapter:
 
     def reply(self, text: str, history: tuple[tuple[str, str], ...]) -> str:
         from rightware.agent.session import AgentSession
-        from rightware.calculator import arithmetic_intent, receipt_lines, strip_imitated_receipts
+        from rightware.calculator import arithmetic_intent, clean_history, receipt_lines, strip_imitated_receipts
+        history = clean_history(history)            # REUSE01-B3: host receipt lines never reach the model
         with self._lock:
             self._phase, self._since = "A interpretar", self._clock()
             persona, mem_info, mem_intent = self.persona, None, False
