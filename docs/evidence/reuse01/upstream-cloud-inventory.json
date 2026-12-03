@@ -1,0 +1,661 @@
+{
+  "date": "2026-12-03",
+  "tested_rightware_commit": "c2cbde4c3e3a658b8869afc5017e9e032779698d",
+  "upstream_main_observed": "aa0faf8d7821464b5860cb6fc656e1ebe5951b86",
+  "run": 47081180567,
+  "job": 144165231148,
+  "inventory": {
+    "classification": "static literal registry keys, not runtime availability",
+    "compiled_python_files": {
+      "rightware": 77,
+      "vendor/openjarvis/src/openjarvis": 687
+    },
+    "counts": {
+      "AgentRegistry": 23,
+      "BenchmarkRegistry": 3,
+      "ChannelRegistry": 30,
+      "CompressionRegistry": 4,
+      "ConnectorRegistry": 27,
+      "EngineRegistry": 7,
+      "FactStoreRegistry": 1,
+      "LearningRegistry": 7,
+      "MemoryRegistry": 8,
+      "MinerRegistry": 3,
+      "RouterPolicyRegistry": 2,
+      "SpeechRegistry": 3,
+      "TTSRegistry": 4,
+      "ToolRegistry": 65
+    },
+    "pin": "f21d902f4d3bd7f0f3f138f1a4613019a394b549",
+    "presets": [
+      "chat-simple.toml",
+      "code-assistant.toml",
+      "deep-research.toml",
+      "full-system-access.toml",
+      "morning-digest-linux.toml",
+      "morning-digest-mac.toml",
+      "morning-digest-minimal.toml",
+      "scheduled-monitor.toml",
+      "spec-search-quickstart.toml"
+    ],
+    "registries": {
+      "AgentRegistry": {
+        "advisors": [
+          "agents/hybrid/advisors.py"
+        ],
+        "archon": [
+          "agents/hybrid/archon.py"
+        ],
+        "baseline_cloud": [
+          "agents/hybrid/baseline_cloud.py"
+        ],
+        "baseline_local": [
+          "agents/hybrid/baseline_local.py"
+        ],
+        "claude_code": [
+          "agents/claude_code.py"
+        ],
+        "conductor": [
+          "agents/hybrid/conductor.py"
+        ],
+        "deep_research": [
+          "agents/deep_research.py"
+        ],
+        "mini_swe_agent": [
+          "agents/hybrid/mini_swe_agent.py"
+        ],
+        "minions": [
+          "agents/hybrid/minions.py"
+        ],
+        "monitor_operative": [
+          "agents/monitor_operative.py"
+        ],
+        "morning_digest": [
+          "agents/morning_digest.py"
+        ],
+        "native_openhands": [
+          "agents/native_openhands.py"
+        ],
+        "native_react": [
+          "agents/native_react.py"
+        ],
+        "opencode": [
+          "agents/opencode.py"
+        ],
+        "openhands": [
+          "agents/openhands.py"
+        ],
+        "operative": [
+          "agents/operative.py"
+        ],
+        "orchestrator": [
+          "agents/orchestrator.py"
+        ],
+        "proactive": [
+          "agents/proactive_agent.py"
+        ],
+        "react": [
+          "agents/__init__.py"
+        ],
+        "rlm": [
+          "agents/rlm.py"
+        ],
+        "simple": [
+          "agents/simple.py"
+        ],
+        "skillorchestra": [
+          "agents/hybrid/skillorchestra/agent.py",
+          "agents/hybrid/skillorchestra.py"
+        ],
+        "toolorchestra": [
+          "agents/hybrid/toolorchestra.py"
+        ]
+      },
+      "BenchmarkRegistry": {
+        "energy": [
+          "bench/energy.py"
+        ],
+        "latency": [
+          "bench/latency.py"
+        ],
+        "throughput": [
+          "bench/throughput.py"
+        ]
+      },
+      "ChannelRegistry": {
+        "bluebubbles": [
+          "channels/bluebubbles.py"
+        ],
+        "discord": [
+          "channels/discord_channel.py"
+        ],
+        "email": [
+          "channels/email_channel.py"
+        ],
+        "feishu": [
+          "channels/feishu.py"
+        ],
+        "gmail": [
+          "channels/gmail.py"
+        ],
+        "google_chat": [
+          "channels/google_chat.py"
+        ],
+        "irc": [
+          "channels/irc_channel.py"
+        ],
+        "line": [
+          "channels/line_channel.py"
+        ],
+        "mastodon": [
+          "channels/mastodon_channel.py"
+        ],
+        "matrix": [
+          "channels/matrix_channel.py"
+        ],
+        "mattermost": [
+          "channels/mattermost.py"
+        ],
+        "messenger": [
+          "channels/messenger_channel.py"
+        ],
+        "nostr": [
+          "channels/nostr_channel.py"
+        ],
+        "reddit": [
+          "channels/reddit_channel.py"
+        ],
+        "rocketchat": [
+          "channels/rocketchat_channel.py"
+        ],
+        "sendblue": [
+          "channels/sendblue.py"
+        ],
+        "signal": [
+          "channels/signal_channel.py"
+        ],
+        "slack": [
+          "channels/slack.py"
+        ],
+        "teams": [
+          "channels/teams.py"
+        ],
+        "telegram": [
+          "channels/telegram.py"
+        ],
+        "twilio": [
+          "channels/twilio_sms.py"
+        ],
+        "twitch": [
+          "channels/twitch_channel.py"
+        ],
+        "twitter": [
+          "channels/twitter_channel.py"
+        ],
+        "viber": [
+          "channels/viber_channel.py"
+        ],
+        "webchat": [
+          "channels/webchat.py"
+        ],
+        "webhook": [
+          "channels/webhook.py"
+        ],
+        "whatsapp": [
+          "channels/whatsapp.py"
+        ],
+        "whatsapp_baileys": [
+          "channels/whatsapp_baileys.py"
+        ],
+        "xmpp": [
+          "channels/xmpp_channel.py"
+        ],
+        "zulip": [
+          "channels/zulip_channel.py"
+        ]
+      },
+      "CompressionRegistry": {
+        "model_summarization": [
+          "sessions/compression.py"
+        ],
+        "rule_based_precompression": [
+          "sessions/compression.py"
+        ],
+        "session_consolidation": [
+          "sessions/compression.py"
+        ],
+        "tiered_summaries": [
+          "sessions/compression.py"
+        ]
+      },
+      "ConnectorRegistry": {
+        "apple_calendar": [
+          "connectors/apple_calendar.py"
+        ],
+        "apple_contacts": [
+          "connectors/apple_contacts.py"
+        ],
+        "apple_health": [
+          "connectors/apple_health.py"
+        ],
+        "apple_music": [
+          "connectors/apple_music.py"
+        ],
+        "apple_notes": [
+          "connectors/apple_notes.py"
+        ],
+        "dropbox": [
+          "connectors/dropbox.py"
+        ],
+        "gcalendar": [
+          "connectors/gcalendar.py"
+        ],
+        "gcontacts": [
+          "connectors/gcontacts.py"
+        ],
+        "gdrive": [
+          "connectors/gdrive.py"
+        ],
+        "github_notifications": [
+          "connectors/github_notifications.py"
+        ],
+        "gmail": [
+          "connectors/gmail.py"
+        ],
+        "gmail_imap": [
+          "connectors/gmail_imap.py"
+        ],
+        "google_tasks": [
+          "connectors/google_tasks.py"
+        ],
+        "granola": [
+          "connectors/granola.py"
+        ],
+        "hackernews": [
+          "connectors/hackernews.py"
+        ],
+        "imap": [
+          "connectors/imap.py"
+        ],
+        "imessage": [
+          "connectors/imessage.py"
+        ],
+        "news_rss": [
+          "connectors/news_rss.py"
+        ],
+        "notion": [
+          "connectors/notion.py"
+        ],
+        "obsidian": [
+          "connectors/obsidian.py"
+        ],
+        "oura": [
+          "connectors/oura.py"
+        ],
+        "outlook": [
+          "connectors/outlook.py"
+        ],
+        "slack": [
+          "connectors/slack_connector.py"
+        ],
+        "spotify": [
+          "connectors/spotify.py"
+        ],
+        "strava": [
+          "connectors/strava.py"
+        ],
+        "weather": [
+          "connectors/weather.py"
+        ],
+        "whatsapp": [
+          "connectors/whatsapp.py"
+        ]
+      },
+      "EngineRegistry": {
+        "afm": [
+          "engine/apple_fm.py"
+        ],
+        "cloud": [
+          "engine/cloud.py"
+        ],
+        "gemma_cpp": [
+          "engine/gemma_cpp.py"
+        ],
+        "litellm": [
+          "engine/litellm.py"
+        ],
+        "nim": [
+          "engine/nim.py"
+        ],
+        "ollama": [
+          "engine/ollama.py"
+        ],
+        "vllm-pearl-mining": [
+          "engine/_discovery.py"
+        ]
+      },
+      "FactStoreRegistry": {
+        "local": [
+          "memory/store.py",
+          "memory/store.py"
+        ]
+      },
+      "LearningRegistry": {
+        "ace": [
+          "learning/agents/ace_optimizer.py"
+        ],
+        "dspy": [
+          "learning/agents/dspy_optimizer.py"
+        ],
+        "gepa": [
+          "learning/agents/gepa_optimizer.py"
+        ],
+        "grpo": [
+          "learning/intelligence/grpo_trainer.py"
+        ],
+        "orchestrator_grpo": [
+          "learning/intelligence/orchestrator/grpo_trainer.py"
+        ],
+        "orchestrator_sft": [
+          "learning/intelligence/orchestrator/sft_trainer.py"
+        ],
+        "sft": [
+          "learning/intelligence/sft_trainer.py"
+        ]
+      },
+      "MemoryRegistry": {
+        "bm25": [
+          "tools/storage/bm25.py"
+        ],
+        "colbert": [
+          "tools/storage/colbert_backend.py"
+        ],
+        "dense": [
+          "tools/storage/dense.py"
+        ],
+        "faiss": [
+          "tools/storage/faiss_backend.py"
+        ],
+        "hybrid": [
+          "tools/storage/hybrid.py"
+        ],
+        "knowledge": [
+          "connectors/store.py"
+        ],
+        "knowledge_graph": [
+          "tools/storage/knowledge_graph.py"
+        ],
+        "sqlite": [
+          "tools/storage/sqlite.py"
+        ]
+      },
+      "MinerRegistry": {
+        "apple-mps-pearl": [
+          "mining/apple_mps_pearl.py"
+        ],
+        "cpu-pearl": [
+          "mining/cpu_pearl.py"
+        ],
+        "vllm-pearl": [
+          "mining/vllm_pearl.py"
+        ]
+      },
+      "RouterPolicyRegistry": {
+        "heuristic": [
+          "learning/routing/heuristic_policy.py"
+        ],
+        "learned": [
+          "learning/routing/learned_router.py"
+        ]
+      },
+      "SpeechRegistry": {
+        "deepgram": [
+          "speech/deepgram.py"
+        ],
+        "faster-whisper": [
+          "speech/faster_whisper.py"
+        ],
+        "openai": [
+          "speech/openai_whisper.py"
+        ]
+      },
+      "TTSRegistry": {
+        "cartesia": [
+          "speech/cartesia_tts.py"
+        ],
+        "elevenlabs": [
+          "speech/elevenlabs_tts.py"
+        ],
+        "kokoro": [
+          "speech/kokoro_tts.py"
+        ],
+        "openai_tts": [
+          "speech/openai_tts.py"
+        ]
+      },
+      "ToolRegistry": {
+        "agent_kill": [
+          "tools/agent_tools.py"
+        ],
+        "agent_list": [
+          "tools/agent_tools.py"
+        ],
+        "agent_send": [
+          "tools/agent_tools.py"
+        ],
+        "agent_spawn": [
+          "tools/agent_tools.py"
+        ],
+        "apply_patch": [
+          "tools/apply_patch.py"
+        ],
+        "audio_transcribe": [
+          "tools/audio_tool.py"
+        ],
+        "browser_axtree": [
+          "tools/browser_axtree.py"
+        ],
+        "browser_click": [
+          "tools/browser.py"
+        ],
+        "browser_extract": [
+          "tools/browser.py"
+        ],
+        "browser_navigate": [
+          "tools/browser.py"
+        ],
+        "browser_screenshot": [
+          "tools/browser.py"
+        ],
+        "browser_type": [
+          "tools/browser.py"
+        ],
+        "calculator": [
+          "tools/calculator.py"
+        ],
+        "calendar_search": [
+          "tools/apple_calendar.py"
+        ],
+        "calendar_upcoming": [
+          "tools/apple_calendar.py"
+        ],
+        "cancel_scheduled_task": [
+          "scheduler/tools.py"
+        ],
+        "channel_list": [
+          "tools/channel_tools.py"
+        ],
+        "channel_send": [
+          "tools/channel_tools.py"
+        ],
+        "channel_status": [
+          "tools/channel_tools.py"
+        ],
+        "check_permission": [
+          "tools/proactive_tools.py"
+        ],
+        "code_interpreter": [
+          "tools/code_interpreter.py"
+        ],
+        "code_interpreter_docker": [
+          "tools/code_interpreter_docker.py"
+        ],
+        "db_query": [
+          "tools/db_query.py"
+        ],
+        "digest_collect": [
+          "tools/digest_collect.py"
+        ],
+        "docker_shell_exec": [
+          "tools/docker_shell_exec.py"
+        ],
+        "execute_pending_actions": [
+          "tools/proactive_tools.py"
+        ],
+        "file_read": [
+          "tools/file_read.py"
+        ],
+        "file_write": [
+          "tools/file_write.py"
+        ],
+        "fx_macro_data": [
+          "tools/fx_macro.py"
+        ],
+        "get_pending_actions": [
+          "tools/proactive_tools.py"
+        ],
+        "get_weather": [
+          "tools/weather.py"
+        ],
+        "git_commit": [
+          "tools/git_tool.py"
+        ],
+        "git_diff": [
+          "tools/git_tool.py"
+        ],
+        "git_log": [
+          "tools/git_tool.py"
+        ],
+        "git_status": [
+          "tools/git_tool.py"
+        ],
+        "http_request": [
+          "tools/http_request.py"
+        ],
+        "image_generate": [
+          "tools/image_tool.py"
+        ],
+        "kg_add_entity": [
+          "tools/knowledge_tools.py"
+        ],
+        "kg_add_relation": [
+          "tools/knowledge_tools.py"
+        ],
+        "kg_neighbors": [
+          "tools/knowledge_tools.py"
+        ],
+        "kg_query": [
+          "tools/knowledge_tools.py"
+        ],
+        "knowledge_search": [
+          "tools/knowledge_search.py"
+        ],
+        "knowledge_sql": [
+          "tools/knowledge_sql.py"
+        ],
+        "list_scheduled_tasks": [
+          "scheduler/tools.py"
+        ],
+        "llm": [
+          "tools/llm_tool.py"
+        ],
+        "memory_index": [
+          "tools/storage_tools.py"
+        ],
+        "memory_manage": [
+          "tools/memory_manage.py"
+        ],
+        "memory_retrieve": [
+          "tools/storage_tools.py"
+        ],
+        "memory_search": [
+          "tools/storage_tools.py"
+        ],
+        "memory_store": [
+          "tools/storage_tools.py"
+        ],
+        "pause_scheduled_task": [
+          "scheduler/tools.py"
+        ],
+        "pdf_extract": [
+          "tools/pdf_tool.py"
+        ],
+        "queue_action": [
+          "tools/proactive_tools.py"
+        ],
+        "record_decision": [
+          "tools/proactive_tools.py"
+        ],
+        "repl": [
+          "tools/repl.py"
+        ],
+        "resume_scheduled_task": [
+          "scheduler/tools.py"
+        ],
+        "retrieval": [
+          "tools/retrieval.py"
+        ],
+        "scan_chunks": [
+          "tools/scan_chunks.py"
+        ],
+        "schedule_task": [
+          "scheduler/tools.py"
+        ],
+        "shell_exec": [
+          "tools/shell_exec.py"
+        ],
+        "skill_manage": [
+          "tools/skill_manage.py"
+        ],
+        "text_to_speech": [
+          "tools/text_to_speech.py"
+        ],
+        "think": [
+          "tools/think.py"
+        ],
+        "user_profile_manage": [
+          "tools/user_profile_manage.py"
+        ],
+        "web_search": [
+          "tools/web_search.py"
+        ]
+      }
+    }
+  },
+  "actual_direct_smoke": {
+    "calculator": "PASS 5754",
+    "file_creation_read_and_outside_scope_rejection": "PASS",
+    "python_execution_and_disallowed_import": "PASS",
+    "compose_config": "PASS"
+  },
+  "rightware_build": {
+    "commit": "91ea7c08664bc95bdfa8d9504d3f8bb2a6f01814",
+    "run": 47080638925,
+    "job": 144163344316,
+    "frontend_build": "PASS",
+    "vite_build_seconds": 2.49,
+    "static_files": 73,
+    "typescript": "PASS",
+    "vitest": 121,
+    "browser_fake_ci": "PASS U1-U7"
+  },
+  "not_run": [
+    "stock full installation and launch",
+    "Docker image build and running containers",
+    "live inference in this cycle",
+    "native agent invoking tools through model",
+    "live web",
+    "physical voice",
+    "persistent deployment"
+  ]
+}
