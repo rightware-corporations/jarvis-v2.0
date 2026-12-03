@@ -398,13 +398,18 @@ class AgentSession:
                  trace: bool = False, task_preset: str | None = None, receipts: bool = False,
                  completion_gate: bool = False, file_task: str | None = None, file_workspace=None,
                  persona: str | None = None, search_template: str | None = None,
-                 extra_tools: dict | None = None, research=None):
+                 extra_tools: dict | None = None, research=None, turn_note: str = ""):
         self.engine, self.model, self.allow, self.confirm = engine, model, set(allow), confirm
         # OP01 (opt-in): host-built identity (rightware.persona) replacing ONLY the identity sentence of
         # SYSTEM_PROMPT; the tool rules that follow it are always kept.
         if persona is not None and (not isinstance(persona, str) or not persona.strip()):
             raise ValueError("persona inválida")
         self.persona = persona
+        # DELIVERY-01 (opt-in): host-owned note for THIS turn (e.g. language of the message), placed after the tool
+        # rules so it is the last system instruction. Text only from host code, never from the model or pages.
+        if not isinstance(turn_note, str) or len(turn_note) > 400:
+            raise ValueError("turn_note inválida")
+        self.turn_note = turn_note
         if search_template is not None:
             host = (urlsplit(search_template.replace("{q}", "x")).hostname or "").lower()
             if (not search_template.startswith("https://") or "{q}" not in search_template or "browse" not in self.allow
@@ -556,7 +561,7 @@ class AgentSession:
         self._policy = policy
         outcomes: list[ToolOutcome] = []
         runners = {"web_read": self._web_read, "windows_action": self._windows_action}
-        prompt = (self.persona + " " + TOOL_RULES) if self.persona else SYSTEM_PROMPT
+        prompt = ((self.persona + " " + TOOL_RULES) if self.persona else SYSTEM_PROMPT) + self.turn_note
         if "browse" in self.allow:
             self.browser = b = PublicBrowser(self.sites, self.browser_fetcher,   # fresh, stateless profile
                                              observe=self.trace_enabled)

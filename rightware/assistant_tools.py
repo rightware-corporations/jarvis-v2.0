@@ -35,6 +35,36 @@ ROUTER_SYSTEM = (
     "não dependem de dados externos nem de contas exactas. Ferramentas disponíveis: {tools}.")
 
 
+_EN = {"the", "what", "is", "are", "how", "please", "can", "could", "you", "your", "my", "times", "of", "and", "do",
+       "does", "which", "when", "where", "why", "who", "hello", "hi", "thanks", "thank", "calculate", "tell", "me",
+       "about", "with", "this", "that", "for", "much", "many", "plus", "minus", "divided", "good", "morning", "hey",
+       "would", "should", "will", "it", "in", "to", "explain", "help", "need", "want", "remember", "i"}
+_PT = {"o", "os", "as", "é", "do", "da", "dos", "das", "que", "quanto", "quanta", "qual", "quais", "como", "por",
+       "favor", "olá", "ola", "obrigado", "obrigada", "não", "nao", "meu", "minha", "vezes", "são", "está", "esta",
+       "um", "uma", "para", "calcula", "bom", "dia", "tarde", "noite", "você", "voce", "tu", "lembra", "sobre",
+       "qual", "porque", "onde", "quando", "eu", "isto", "isso", "e", "se", "forem", "mais", "menos", "ajuda"}
+HINT = {"en": " LANGUAGE OF THIS MESSAGE: English. Reply in English (keep every other rule above).",
+        "pt": " LÍNGUA DESTA MENSAGEM: português. Responde em português de Moçambique."}
+
+
+def detect_language(text: str) -> str | None:
+    """'en' / 'pt' only when the message is clearly in that language; None for ambiguous, mixed or numeric text."""
+    words = re.findall(r"[a-záàâãéêíóôõúç]+", (text or "").lower())
+    en, pt = sum(w in _EN for w in words), sum(w in _PT for w in words)
+    if re.search(r"[ãõçáéíóúâêô]", (text or "").lower()):
+        pt += 1
+    if en >= 2 and en > 2 * pt:
+        return "en"
+    if pt >= 1 and pt > 2 * en:
+        return "pt"
+    return None
+
+
+def language_hint(text: str) -> str:
+    lang = detect_language(text)
+    return HINT[lang] if lang else ""
+
+
 def shared_num_ctx() -> int:
     """REUSE01-B: the ONE context size every local call on the shared model uses.
 
@@ -158,22 +188,27 @@ class ToolChatAdapter:
             # arithmetic on the direct path); ambiguous text still goes to the router. Permissions are unchanged:
             # the tool path applies the same AgentPolicy.
             calc_intent = arithmetic_intent(text)
+            # DELIVERY-01: per-message language hint appended at the END of the unchanged persona (the 2B model
+            # answered "What is 23 times 19?" in Portuguese in INT01 B3 runs 4-6). Ambiguous text: no hint.
+            lang = detect_language(text)
+            hint = HINT[lang] if lang else ""
             if (self.router is not None and self.direct is not None and not mem_intent and not doc_intent
                     and not calc_intent and self.router(text, tuple(history)) == "conversa"):
                 base = getattr(self.direct, "system_prompt", None)
-                if memory is not None and base is not None:
-                    self.direct.system_prompt = persona                 # same persona + this turn's recalled memory
+                swap = base is not None and (memory is not None or hint)
+                if swap:                                 # same persona + this turn's recalled memory/language hint
+                    self.direct.system_prompt = (persona if memory is not None else base) + hint
                 try:
                     out = self.direct.reply(text, tuple(history))      # same persona, no tools, no receipts
                 finally:
-                    if memory is not None and base is not None:
+                    if swap:
                         self.direct.system_prompt = base
                 out = strip_imitated_receipts(out)
                 out += direct_claim_line(out)            # REUSE01-B3: real INT01 run6 "[Fonte: Calculadora exacta]"
                 if memory is not None:
                     out = memory.strip_imitated(out)
                     out += memory.annotate(out, [])
-                self._last = {"completion": "ANSWERED_DIRECT", "sources": [], "tools": [], "halted": None, "flags": [],
+                self._last = {"language_hint": lang, "completion": "ANSWERED_DIRECT", "sources": [], "tools": [], "halted": None, "flags": [],
                               "tool_calls": 0, "route": "conversa", "memory": mem_info, "pre_route": None,
                               "route_s": getattr(self.router, "last", {}).get("seconds")}
                 self._phase, self._since = "Resposta concluída", self._clock()
@@ -190,12 +225,12 @@ class ToolChatAdapter:
             if documents is not None and documents.store.list(documents.owner()):
                 extra = {**(extra or {}), **documents.tools(text)}
                 allow.add("documents")
-            def run_session(persona_text, hist):
+            def run_session(note, hist):
                 session = AgentSession(self._engine(), self.model, allow=allow, confirm=lambda q: None,
                                        sites=self.sites, browser_fetcher=self.browser_fetcher, budgets=self.budgets,
                                        extra_tools=extra,
                                        max_turns=self.max_turns, audit_path=self.audit_path, receipts=True,
-                                       persona=persona_text, start_url=self.start_url,
+                                       persona=persona, turn_note=note, start_url=self.start_url,
                                        search_template=self.search_template,
                                        research=(self.research_factory() if self.research_factory else None))
                 self.research = session.research
@@ -204,7 +239,7 @@ class ToolChatAdapter:
                     return session, session.run(text, history=tuple(hist))
                 finally:
                     self._session = None
-            session, result = run_session(persona, history)
+            session, result = run_session(hint, history)
             receipts = tuple(getattr(session, "receipts", ()) or ())
             calc_retry = False
             # REUSE01-B3 (observed with real Qwen 2B in INT01): on later turns the model answered a detected
@@ -216,14 +251,14 @@ class ToolChatAdapter:
             if (calc_intent and "calculator" in (extra or {}) and result.halted is None
                     and not any(r.executed for r in receipts)):
                 calc_retry = True
-                session, result = run_session(persona + CALC_RETRY_NOTE, ())
+                session, result = run_session(CALC_RETRY_NOTE + hint, ())
                 receipts = tuple(getattr(session, "receipts", ()) or ())
             log = list(getattr(getattr(session, "_policy", None), "log", []) or [])
             self._last = {"completion": result.completion, "sources": [s.get("final_url") for s in result.sources],
                           "tools": [o.tool for o in result.outcomes], "halted": result.halted, "flags": result.flags,
                           "tool_calls": len(log), "route": "ferramentas" if self.router is not None else None,
                           "pre_route": "aritmética" if calc_intent else None,
-                          "calc_retry": calc_retry,
+                          "calc_retry": calc_retry, "language_hint": lang,
                           "receipts": [{"seq": r.sequence, "tool": r.tool, "status": r.status, "executed": r.executed,
                                         "binding": r.binding} for r in receipts][:12],
                           "research": result.verification.get("research"),
