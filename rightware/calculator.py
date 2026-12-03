@@ -83,7 +83,7 @@ RECEIPT_LABEL = re.compile(r"^\s*[*_>\-•]*\s*[✓⚠]?\s*Recibo do anfitri[aã
 IMITATION = re.compile(r"recibo do anfitri[aã]o|execu[cç][aã]o da calculadora|calculadora do openjarvis|"
                        r"openjarvis calculator|calculator (?:receipt|execution)|^\W*[✓✔✅]\W*.*\bcalculad", re.I)
 CLAIM_USE = re.compile(r"\b(?:a\s+calculadora\s+(?:confirm|mostr|indic|d[áa]|deu|devolv|calcul)|usei\s+a\s+calculadora|"
-                       r"(?:com|pela|na)\s+calculadora|calculator\s+(?:confirm|show|gave|return)|"
+                       r"(?:com|pela|na|usando|utilizando)\s+(?:a\s+)?calculadora|feito\s+com\s+(?:a\s+)?calculadora|calculator\s+(?:confirm|show|gave|return)|"
                        r"(?:used|using)\s+the\s+calculator)", re.I)
 _PCT_SIGN = re.compile(r"\d\s*%|por\s*cento", re.I)
 

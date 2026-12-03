@@ -187,7 +187,7 @@ class ToolChatAdapter:
             if documents is not None and documents.store.list(documents.owner()):
                 extra = {**(extra or {}), **documents.tools(text)}
                 allow.add("documents")
-            def run_session(persona_text):
+            def run_session(persona_text, hist):
                 session = AgentSession(self._engine(), self.model, allow=allow, confirm=lambda q: None,
                                        sites=self.sites, browser_fetcher=self.browser_fetcher, budgets=self.budgets,
                                        extra_tools=extra,
@@ -198,20 +198,22 @@ class ToolChatAdapter:
                 self.research = session.research
                 self._session = session
                 try:
-                    return session, session.run(text, history=tuple(history))
+                    return session, session.run(text, history=tuple(hist))
                 finally:
                     self._session = None
-            session, result = run_session(persona)
+            session, result = run_session(persona, history)
             receipts = tuple(getattr(session, "receipts", ()) or ())
             calc_retry = False
             # REUSE01-B3 (observed with real Qwen 2B in INT01): on later turns the model answered a detected
             # calculation without calling the calculator. ONE bounded host retry, only when NOTHING was executed in
             # the first run (no side effects to repeat), the run was not halted/cancelled, and the calculator is
-            # enabled. The first answer is discarded; receipts and policy are those of the retry run.
+            # enabled. The first answer is discarded; receipts and policy are those of the retry run. The retry has
+            # NO history: a detected calculation carries its numbers in the message itself, and run3 showed the 2B
+            # model calls the tool on a first turn but copies earlier direct answers on later turns.
             if (calc_intent and "calculator" in (extra or {}) and result.halted is None
                     and not any(r.executed for r in receipts)):
                 calc_retry = True
-                session, result = run_session(persona + CALC_RETRY_NOTE)
+                session, result = run_session(persona + CALC_RETRY_NOTE, ())
                 receipts = tuple(getattr(session, "receipts", ()) or ())
             log = list(getattr(getattr(session, "_policy", None), "log", []) or [])
             self._last = {"completion": result.completion, "sources": [s.get("final_url") for s in result.sources],

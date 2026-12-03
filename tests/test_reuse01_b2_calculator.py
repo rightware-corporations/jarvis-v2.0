@@ -300,6 +300,19 @@ class B3Retry(unittest.TestCase):
         self.assertEqual(a.reply("Olá JARVIS", ()), "Olá!")
         self.assertFalse(a._last["calc_retry"])
 
+    def test_retry_runs_without_history(self):
+        e1 = Scripted([say("36.")])
+        e2 = Scripted([call("calculator", {"expression": "240*15/100"}), say("36.")])
+        a = self.adapter([e1, e2])
+        a.reply("Quanto é 15% de 240?", (("user", "Olá"), ("assistant", "Olá, em que posso ajudar?")))
+        self.assertIn("Olá, em que posso ajudar?", str(e1.seen[0]))
+        self.assertNotIn("Olá, em que posso ajudar?", str(e2.seen[0]))
+
+    def test_observed_run3_claim_wording_is_flagged(self):
+        from rightware.calculator import receipt_lines
+        for ans in ("Cálculo feito com a calculadora:  23 × 19 = 437", "Calculei usando a calculadora: 36"):
+            self.assertIn("afirma ter usado", receipt_lines((), [], asked=True, question="q", answer=ans)[0], ans)
+
     def test_false_claim_flagged_even_without_detected_intent(self):
         from rightware.calculator import receipt_lines
         lines = receipt_lines((), [], asked=False, question="E se forem 20%?",
