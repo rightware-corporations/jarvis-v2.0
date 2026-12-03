@@ -19,7 +19,8 @@ CALC_DEF = ToolDef(
     "calculator",
     "Calculadora exacta do OpenJarvis. Usa-a para QUALQUER conta com números (ex.: 12*7, 2^10, sqrt(144), "
     "(50000-35000)/50000) e responde com o resultado que ela devolver; não faças contas de cabeça. Escreve a "
-    "expressão pedida tal como é; multiplica por 100 só quando o utilizador pedir uma percentagem.",
+    "expressão pedida tal como é; X% de Y escreve-se Y*X/100 (ex.: 15% de 240 → 240*15/100); multiplica por 100 só "
+    "quando o utilizador pedir uma percentagem.",
     {"expression": {"type": "string", "maxLength": 200, "description": "expressão matemática (ex.: 12*7)"}},
     ("expression",), session_flag="calc", consequential=False, max_calls=6)
 
