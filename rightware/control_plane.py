@@ -222,34 +222,49 @@ class ControlPlane:
     # -- AUTHORIZATION ------------------------------------------------------------------------------
     def request(self, capability: str) -> tuple[State, str]:
         """Host command: ask for an approved capability. Returns the one-time code to show the operator."""
+        return self._request_pending(capability)
+
+    def _request_pending(self, capability: str, *, purpose="immediate", scope=None) -> tuple[State, str]:
         if capability not in self.capabilities:
             self.audit.append({"event": "request_refused", "capability": str(capability)[:40]})
             return State.TAREFA_NAO_AUTORIZADA, ""
         with self._lock:
             code = secrets.token_hex(3).upper()
-            self._pending = {"capability": capability, "code": code, "expires": self._clock() + CODE_TTL_SECONDS}
+            self._pending = {"capability": capability, "code": code, "expires": self._clock() + CODE_TTL_SECONDS,
+                             "purpose": purpose, "scope": scope}
         self.audit.append({"event": "authorization_requested", "capability": capability})
         return State.AUTORIZACAO_NECESSARIA, code
 
-    def _consume(self, code: str) -> str | None:
+    def _consume_pending(self, code: str, *, purpose="immediate") -> dict | None:
         with self._lock:
             p, self._pending = self._pending, None          # single use: any attempt consumes it
-        if p is None or not isinstance(code, str) or self._clock() > p["expires"] \
-                or not secrets.compare_digest(code.strip().upper(), p["code"]):
+        if (p is None or p.get("purpose", "immediate") != purpose or not isinstance(code, str)
+                or self._clock() > p["expires"]
+                or not secrets.compare_digest(code.strip().upper(), p["code"])):
             self.audit.append({"event": "authorization_refused"})
             return None
         self.audit.append({"event": "authorized", "capability": p["capability"]})
-        return p["capability"]
+        return p
+
+    def _consume(self, code: str) -> str | None:
+        p = self._consume_pending(code)
+        return p["capability"] if p else None
 
     # -- EXECUTOR → EVIDENCE → RESULT ---------------------------------------------------------------
     def authorize_and_run(self, code: str, on_start: Callable[[], None] | None = None) -> TaskOutcome | Refusal:
         capability = self._consume(code)
         if capability is None:
             return Refusal(State.TAREFA_NAO_AUTORIZADA, "CODE_INVALID")
+        return self._run_authorized(capability, on_start)
+
+    def _run_authorized(self, capability: str, on_start=None, *, admit=None) -> TaskOutcome | Refusal:
+        """Internal shared executor boundary. Scheduled callers must supply a durable admission check."""
         with self._lock:                                    # JRV-P2 fix 5: one task at a time, atomically
             if self.running:
                 self.audit.append({"event": "refused_busy"})
                 return Refusal(State.TAREFA_NAO_AUTORIZADA, "BUSY")
+            if capability not in self.capabilities or (admit is not None and not admit()):
+                return Refusal(State.TAREFA_NAO_AUTORIZADA, "ENVELOPE_REFUSED")
             self._cancelled.clear()                        # initialize BEFORE publishing the active task
             self.running, self._active = True, capability
         started = self._clock()
