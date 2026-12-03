@@ -526,8 +526,13 @@ class ChatBridge:
         if not callable(fn):
             return None
         a = fn()
+        last = a.get("last") or {}
+        # REUSE01-B3: receipt summary of the last turn (sequence/tool/status/executed/binding only; no content)
         return {"phase": a["phase"], "tool_calls": a["tool_calls"], "sources": a["sources"],
-                "seconds": round(time.monotonic() - a["since"], 1)}
+                "seconds": round(time.monotonic() - a["since"], 1),
+                "receipts": [{k: r.get(k) for k in ("seq", "tool", "status", "executed", "binding")}
+                             for r in (last.get("receipts") or [])][:12],
+                "pre_route": last.get("pre_route"), "route": last.get("route")}
 
     def task_api(self, action: str, req) -> tuple[int, dict]:
         from rightware.control_plane import LABELS, State

@@ -81,6 +81,35 @@ try {
   step('conversa por texto (multiplicação sem percentagem; actividade de ferramentas)', calcCheck.pass,
        JSON.stringify(calcCheck) + ' ' + a1.slice(0, 160).replace(/\n/g, ' '));
 
+  // ---- REUSE01-B3: calculator receipts with REAL Qwen (same conversation, consecutive turns, PT + EN) ----
+  const modelPart = (t) => t.split(/[✓⚠] Recibo do anfitrião/)[0];
+  const receiptOk = (t, v) => new RegExp(`✓ Recibo do anfitrião: calculadora do OpenJarvis executada \\d+ vez\\(es\\) — #\\d+: [^\\n]*= ${v}(\\.0)?\\b`).test(t);
+  const lastState = async () => (await page.evaluate(async () => (await fetch('/v1/rightware/state')).json())).activity ?? {};
+  const execCalc = (st) => (st.receipts ?? []).filter((r) => r.tool === 'calculator' && r.status === 'OK' && r.executed && r.binding === 'BOUND').length;
+  const calcCase = async (label, q, v, { requireReceipt = true, pct = 'none', en = false } = {}) => {
+    const t0 = Date.now();
+    const a = await ask(page, q);
+    const secs = ((Date.now() - t0) / 1000).toFixed(1);
+    const st = await lastState();
+    const m = modelPart(a);
+    const valueInAnswer = new RegExp(`(?<![\\d.,])${v}(?:[.,]0+)?(?![\\d]|[.,]\\d)`).test(m);
+    const rec = receiptOk(a, v) && execCalc(st) > 0;
+    const unaskedPct = /não foi pedida/.test(a) || (pct === 'none' && /%|por cento|percent/i.test(m));
+    const lang = en ? /\b(the|is|equals|result|answer)\b/i.test(m) : true;
+    const ok = valueInAnswer && (!requireReceipt || rec) && !unaskedPct && lang;
+    step(`B3 ${label}`, ok, JSON.stringify({ secs, valueInAnswer, receipt: rec, calc_receipts: execCalc(st), pre_route: st.pre_route,
+      route: st.route, unaskedPct, lang }) + ' ' + a.slice(0, 260).replace(/\n/g, ' '));
+    return a;
+  };
+  const r1 = { ...calcState.activity };
+  step('B3 recibo específico da multiplicação (12×7, estado + texto)', receiptOk(a1, 84) && execCalc(r1) > 0 &&
+       /(?<![\d.,])84(?:[.,]0+)?(?![\d]|[.,]\d)/.test(modelPart(a1)) && !/%/.test(modelPart(a1)),
+       JSON.stringify({ receipts: r1.receipts, pre_route: r1.pre_route }));
+  await calcCase('cálculo complexo ((1250-830)/7 + raiz de 144 = 72)', 'Calcula (1250 - 830) / 7 + raiz quadrada de 144.', 72);
+  await calcCase('percentagem legítima (15% de 240 = 36)', 'Quanto é 15% de 240?', 36, { pct: 'allowed' });
+  await calcCase('pedido consecutivo com contexto (e se forem 20%? = 48)', 'E se forem 20%?', 48, { requireReceipt: false, pct: 'allowed' });
+  await calcCase('inglês (23 times 19 = 437)', 'What is 23 times 19?', 437, { en: true });
+
   // dictation: push-to-talk with the fake microphone (Kokoro speech "Quanto é doze vezes sete?")
   await page.locator('[data-rw="voice-idle"]').click();
   await page.waitForTimeout(7000);

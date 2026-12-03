@@ -85,7 +85,9 @@ class Receipts(unittest.TestCase):
         out = a.reply("Quanto é 12 vezes 7?", ())
         self.assertEqual((r.calls, d.calls), (0, 0))                      # deterministic pre-route, no router turn
         self.assertEqual(a._last["pre_route"], "aritmética")
-        self.assertIn("✓ Recibo do anfitrião: calculadora do OpenJarvis executada 1 vez(es) — 12*7 = 84.0", out)
+        self.assertIn("✓ Recibo do anfitrião: calculadora do OpenJarvis executada 1 vez(es) — #1: 12*7 = 84.0", out)
+        self.assertIn("prova a execução, não a correcção", out)
+        self.assertNotIn("não aparece na resposta", out)
         rec = [x for x in a._last["receipts"] if x["tool"] == "calculator"]
         self.assertEqual(rec, [{"seq": 1, "tool": "calculator", "status": "OK", "executed": True, "binding": "BOUND"}])
 
@@ -122,7 +124,7 @@ class Receipts(unittest.TestCase):
     def test_invalid_expression_receipt_reports_failure(self):
         a = self.adapter([call("calculator", {"expression": "import os"}), say("Não consegui calcular.")])
         out = a.reply("Calcula 2 + 2 com import os", ())
-        self.assertIn("sem resultado válido (FAILED)", out)
+        self.assertIn("#1 expressão inválida ou erro", out)
         self.assertIn("nenhuma calculadora foi executada", out)
 
     def test_consecutive_requests_each_get_their_own_receipt(self):
@@ -145,6 +147,124 @@ class Receipts(unittest.TestCase):
 
     def test_strip_only_touches_receipt_lines(self):
         self.assertEqual(strip_imitated_receipts("a\nRecibo do anfitrião: x\nb"), "a\nb")
+
+
+@unittest.skipIf(ToolChatAdapter is None, "pinned OpenJarvis venv required")
+class B3Binding(unittest.TestCase):
+    """B3-B: each receipt is bound to ITS expression/result by the ledger's canonical args hash, not by order."""
+
+    @staticmethod
+    def rec(seq, expr, *, status="OK", authorized=True, executed=True, binding="BOUND", late=False):
+        from rightware.agent.policy import canonical
+        from rightware.agent.receipts import ExecutionReceipt
+        return ExecutionReceipt(run_id="r", sequence=seq, call_id=f"c{seq}", call_id_status="SUPPLIED",
+                                tool="calculator", args_sha256=canonical("calculator", {"expression": expr}),
+                                authorized=authorized, executed=executed, status=status, binding=binding,
+                                policy_reason=None, audit="OK", late=late, final_url=None, http_status=None,
+                                content_type=None, raw_sha256=None, hash_scope=None, truncated=None)
+
+    @staticmethod
+    def out(expr):
+        from rightware.calculator import run_calculator
+        return run_calculator({"expression": expr})
+
+    def test_binding_is_by_args_hash_not_by_order(self):
+        from rightware.calculator import bind
+        b = bind([self.rec(1, "12*7"), self.rec(2, "2^10")], [self.out("2^10"), self.out("12*7")])  # swapped
+        self.assertEqual([(x["seq"], x["expression"], x["result"]) for x in b],
+                         [(1, "12*7", "84.0"), (2, "2^10", "1024.0")])
+
+    def test_identical_expressions_bind_one_to_one(self):
+        from rightware.calculator import bind
+        b = bind([self.rec(1, "3*3"), self.rec(2, "3*3")], [self.out("3*3")])
+        self.assertEqual([x["state"] for x in b], ["OK", "UNBOUND"])
+
+    def test_denied_orphan_late_not_executed_timed_out_never_count(self):
+        from rightware.calculator import bind, receipt_lines
+        rs = [self.rec(1, "1+1", status="DENIED", authorized=False, executed=False),
+              self.rec(0, "2+2", binding="ORPHAN", authorized=False),
+              self.rec(3, "3+3", late=True),
+              self.rec(4, "4+4", status="NOT_EXECUTED", executed=False),
+              self.rec(5, "5+5", status="TIMED_OUT")]
+        outs = [self.out("2+2"), self.out("3+3")]
+        self.assertEqual([x["state"] for x in bind(rs, outs)], ["DENIED", "ORPHAN", "LATE", "NOT_EXECUTED", "UNBOUND"])
+        lines = receipt_lines(rs, outs, asked=True, question="Quanto é 3+3?", answer="6")
+        self.assertFalse(any(l.startswith("✓") for l in lines))
+        self.assertIn("#1 recusada pela política", lines[0])
+        self.assertIn("execução não vinculada", lines[0])
+        self.assertIn("terminou depois do prazo", lines[0])
+        self.assertIn("nenhuma calculadora foi executada", lines[-1])
+
+    def test_execution_is_not_answer_correctness(self):
+        from rightware.calculator import receipt_lines
+        lines = receipt_lines([self.rec(1, "12*7")], [self.out("12*7")], asked=True,
+                              question="Quanto é 12 vezes 7?", answer="12 vezes 7 são 74.")
+        self.assertIn("#1: 12*7 = 84.0", lines[0])
+        self.assertIn("não aparece na resposta", lines[1])
+
+    def test_portuguese_formatting_of_the_result_is_recognised(self):
+        from rightware.calculator import receipt_lines
+        lines = receipt_lines([self.rec(1, "1234.5*2")], [self.out("1234.5*2")], asked=True,
+                              question="Calcula 1234,5 vezes 2", answer="O resultado é 2 469,0.")
+        self.assertEqual(len(lines), 1, lines)
+
+    def test_multiple_calls_in_one_turn_through_the_real_ledger(self):
+        a = ToolChatAdapter("fake", sites=(), persona="P", allow=("calc",), extra_tools_factory=calculator_tools,
+                            engine_factory=lambda: Scripted([call("calculator", {"expression": "96-60"}, "a"),
+                                                             call("calculator", {"expression": "36/60*100"}, "b"),
+                                                             say("A diferença é 36, ou seja 60% de 60.")]))
+        out = a.reply("Calcula a diferença entre 96 e 60 e a percentagem sobre 60.", ())
+        self.assertIn("#1: 96-60 = 36.0; #2: 36/60*100 = 60.0", out)
+        self.assertNotIn("não foi pedida", out)                    # legitimate, requested percentage
+
+    def test_policy_denied_call_is_reported_through_the_real_ledger(self):
+        # tools not enabled are refused when the session is built (fail closed); RUNTIME denial: batch > max_calls=6
+        batch = {"tool_calls": [call("calculator", {"expression": f"{i}*2"}, f"c{i}")["tool_calls"][0]
+                                for i in range(1, 8)]}
+        steps = [batch, say("2, 4, 6, 8, 10 e 12; o sétimo não foi calculado.")]
+        a = ToolChatAdapter("fake", sites=(), persona="P", allow=("calc",), extra_tools_factory=calculator_tools,
+                            max_turns=10, engine_factory=lambda: Scripted(steps))
+        out = a.reply("Calcula 1*2, 2*2, 3*2, 4*2, 5*2, 6*2 e 7*2", ())
+        # existing AgentPolicy: a batch over the per-tool budget is refused as a whole (fail-closed batch)
+        self.assertNotIn("✓ Recibo", out)
+        self.assertIn("#1 recusada pela política", out)
+        self.assertIn("nenhuma calculadora foi executada", out)
+        self.assertTrue(all(r["status"] == "DENIED" and not r["executed"]
+                            for r in a._last["receipts"] if r["tool"] == "calculator"))
+
+
+@unittest.skipIf(ToolChatAdapter is None, "pinned OpenJarvis venv required")
+class B3OtherIntents(unittest.TestCase):
+    NOT_ARITHMETIC = ["Lembra-te que a versão 2.1.3 saiu ontem", "A fatura INV-2025-0012 está paga?",
+                      "O meu ecrã é 1920x1080", "A reunião é dia 27/11", "Liga para +258841234567",
+                      "Trabalho das 8 - 17 h", "O relatório diz 96 milhões e 60 milhões de receita",
+                      "Lembra-te que prefiro relatórios em meticais", "Esquece a minha preferência de 2 cafés",
+                      "Which version, 3.11 or 3.12?", "Tenho 3 reuniões mais 2 chamadas hoje",
+                      "Abre o documento relatorio-2025.pdf na página 4"]
+    ARITHMETIC = ["No relatório, quanto é 96 menos 60?", "84/4", "12x7", "Quanto é 27/11?", "What is 15 plus 4?",
+                  "Calcula 2,5% de 1 200", "quanto dá 3 elevado a 4"]
+
+    def test_other_intents_are_left_to_their_own_routes(self):
+        for t in self.NOT_ARITHMETIC:
+            self.assertFalse(arithmetic_intent(t), t)
+
+    def test_mixed_and_bare_calculations_are_detected(self):
+        for t in self.ARITHMETIC:
+            self.assertTrue(arithmetic_intent(t), t)
+
+    def test_pre_route_never_removes_tools_of_other_intents(self):
+        # the pre-route only skips the router; the tool path still gets every tool the host enabled
+        seen = {}
+
+        def tools():
+            d, r = calculator_tools()
+            seen["n"] = seen.get("n", 0) + 1
+            return d, r
+        a = ToolChatAdapter("fake", sites=(), persona="P", allow=("calc",), extra_tools_factory=tools,
+                            router=Router("conversa"), direct=Direct(),
+                            engine_factory=lambda: Scripted([say("ok")]))
+        a.reply("Lembra-te que a versão 2.1.3 saiu ontem", ())
+        self.assertNotIn("n", seen)                                # not arithmetic → router decided (conversa)
 
 
 if __name__ == "__main__":

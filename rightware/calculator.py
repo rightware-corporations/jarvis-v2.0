@@ -25,13 +25,18 @@ CALC_DEF = ToolDef(
 
 
 def run_calculator(args: dict) -> ToolOutcome:
-    """Runner for ``CALC_DEF``: delegates to the pinned upstream CalculatorTool."""
+    """Runner for ``CALC_DEF``: delegates to the pinned upstream CalculatorTool.
+
+    ``args_sha256`` is computed exactly as the receipt ledger keys a call (``rightware.agent.policy.canonical`` over the
+    same params dict), so every receipt can be bound to the one outcome that carries its expression and result."""
     from openjarvis.tools.calculator import CalculatorTool
+    from rightware.agent.policy import canonical
     expr = str(args.get("expression", ""))[:200]
     r = CalculatorTool().execute(expression=expr)
     # evidence stays in the per-run ledger (never in receipts()/audit views): expression + result for the host line
     return ToolOutcome("calculator", "OK" if r.success else "FAILED", r.content,
-                       {"success": r.success, "expression": expr, "result": str(r.content)[:60]})
+                       {"success": r.success, "expression": expr, "result": str(r.content)[:60],
+                        "args_sha256": canonical("calculator", args)})
 
 
 def calculator_tools():
@@ -41,23 +46,34 @@ def calculator_tools():
 
 # -- deterministic pre-route --------------------------------------------------------------------------------------
 _NUM = r"\d+(?:[.,]\d+)?"
-_OPS = (r"(?:[+*/×x÷^]|\s-\s|\bvezes\b|\bmais\b|\bmenos\b|\bdividid[oa]s?\s+por\b|\ba\s+dividir\s+por\b|"
-        r"\bmultiplicad[oa]s?\s+por\b|\belevad[oa]\s+(?:a|ao|à)\b|\btimes\b|\bplus\b|\bminus\b|\bdivided\s+by\b)")
-_EXPR = re.compile(rf"{_NUM}\s*{_OPS}\s*\(?\s*{_NUM}", re.I)
+# strong operators are unequivocal on their own; weak ones ("/", "x", " - ", mais/menos) also appear in dates
+# (27/11), resolutions (1920x1080), ranges (10 - 12 h) and prose, so they need an explicit ask or a bare expression.
+_STRONG = (r"(?:[*×÷^+]|\bvezes\b|\bdividid[oa]s?\s+por\b|\ba\s+dividir\s+por\b|\bmultiplicad[oa]s?\s+por\b|"
+           r"\belevad[oa]\s+(?:a|ao|à)\b|\btimes\b|\bdivided\s+by\b|\bmultiplied\s+by\b)")
+_WEAK = r"(?:/|x|\s-\s|\bmais\b|\bmenos\b|\bplus\b|\bminus\b)"
+_EXPR_STRONG = re.compile(rf"(?<![\w.+-]){_NUM}\s*{_STRONG}\s*\(?\s*{_NUM}", re.I)
+_EXPR_WEAK = re.compile(rf"{_NUM}\s*{_WEAK}\s*\(?\s*{_NUM}", re.I)
+_BARE = re.compile(r"^[\s\d.,()+*/×x÷^=?%-]+$", re.I)
 _PCT = re.compile(rf"{_NUM}\s*(?:%|por\s*cento|percent)\s+(?:de|do|da|of)\s+{_NUM}", re.I)
 _FUNC = re.compile(rf"\b(?:raiz\s+(?:quadrada|c[úu]bica)\s+de|square\s+root\s+of|sqrt\s*\()\s*{_NUM}", re.I)
 _ASK = re.compile(r"\b(?:calcula|calcule|calcular|quanto\s+(?:é|e|são|sao|dá|da)|what\s+is|how\s+much\s+is|"
                   r"compute|calculate)\b", re.I)
 _DATEISH = re.compile(r"\b\d{1,4}[-/]\d{1,2}[-/]\d{1,4}\b|\b\d{1,2}:\d{2}\b")
+_IDENT = re.compile(r"\b[vV]?\d+(?:\.\d+){2,}\b|\b[A-Za-z]+[-_]\d[\w-]*\b|\+\d{6,}")   # 1.2.3, INV-2025-0012, +258…
 
 
 def arithmetic_intent(text: str) -> bool:
-    """True only for unequivocal calculation requests (expression, percentage-of, root, or an explicit
-    'calcula/quanto é' with two numbers). Dates/times are removed first so '27/11/2026' or '14:22' never count."""
-    t = _DATEISH.sub(" ", text or "")[:500]
-    if _EXPR.search(t) or _PCT.search(t) or _FUNC.search(t):
+    """True only for unequivocal calculation requests: an expression with a strong operator, a bare expression,
+    X% de Y, a root, or an explicit 'calcula/quanto é' with two numbers. Dates, times, versions, identifiers and
+    phone numbers are removed first. Anything else (ambiguous) is left to the router."""
+    raw = (text or "")[:500]
+    t = _IDENT.sub(" ", _DATEISH.sub(" ", raw))
+    asked = bool(_ASK.search(t))
+    if _EXPR_STRONG.search(t) or _PCT.search(t) or _FUNC.search(t):
         return True
-    return bool(_ASK.search(t)) and len(re.findall(_NUM, t)) >= 2
+    if _EXPR_WEAK.search(t) and (asked or _BARE.match(raw)):
+        return True
+    return asked and len(re.findall(_NUM, t)) >= 2
 
 
 # -- host receipt ---------------------------------------------------------------------------------------------------
@@ -70,29 +86,79 @@ def strip_imitated_receipts(answer: str) -> str:
     return "\n".join(line for line in answer.split("\n") if not RECEIPT_LABEL.match(line))
 
 
+def _num(s: str) -> float | None:
+    try:
+        return float(str(s).strip())
+    except ValueError:
+        return None
+
+
+def _answer_has(value: float, answer: str) -> bool:
+    from rightware.research.text import numbers
+    return any(abs(v - value) <= max(1e-9, abs(value) * 1e-9) or round(v, 2) == round(value, 2)
+               for _, v in numbers(answer))
+
+
+def bind(receipts, outcomes) -> list[dict]:
+    """One entry per calculator receipt, bound EXACTLY to the outcome produced by that call: same canonical
+    args hash (the ledger's key), consumed one-to-one in order. No outcome → ``expression``/``result`` None."""
+    pool = [o for o in outcomes if o.tool == "calculator"]
+    out = []
+    for r in receipts:
+        if r.tool != "calculator":
+            continue
+        match = None
+        if r.executed and r.args_sha256:
+            for o in pool:
+                if o.evidence.get("args_sha256") == r.args_sha256:
+                    match = o
+                    break
+            if match is not None:
+                pool.remove(match)
+        ev = match.evidence if match is not None else {}
+        state = ("DENIED" if not r.authorized and r.binding == "BOUND" else
+                 "ORPHAN" if r.binding != "BOUND" else
+                 "LATE" if r.late else
+                 "UNBOUND" if r.executed and match is None else
+                 r.status)
+        out.append({"seq": r.sequence, "state": state, "status": r.status, "executed": r.executed,
+                    "expression": ev.get("expression"), "result": ev.get("result") if r.status == "OK" else None})
+    return out
+
+
 def receipt_lines(receipts, outcomes, *, asked: bool, question: str, answer: str) -> list[str]:
-    """Host lines from the execution ledger. ``receipts``: ``AgentSession.receipts`` (ExecutionReceipt tuple);
-    ``outcomes``: the run's ToolOutcome list (expression/result evidence). Only BOUND, executed receipts count."""
-    calc = [r for r in receipts if r.tool == "calculator"]
-    ran = [r for r in calc if r.executed and r.binding == "BOUND" and r.status == "OK"]
-    evid = [o.evidence for o in outcomes if o.tool == "calculator" and o.status == "OK"]
+    """Host lines from the execution ledger, each bound to its own expression/result (``bind``). Only BOUND,
+    authorised, executed, on-time OK calls count as "executed". A receipt proves EXECUTION of the pinned
+    calculator, never the correctness of the final answer; the host only states whether the bound results appear
+    in the answer."""
+    b = bind(receipts, outcomes)
+    ok = [x for x in b if x["state"] == "OK"]
     lines: list[str] = []
-    if ran:
-        shown = "; ".join(f"{e.get('expression', '?')} = {e.get('result', '?')}" for e in evid[:4])
-        lines.append(f"✓ Recibo do anfitrião: calculadora do OpenJarvis executada {len(ran)} vez(es)"
-                     + (f" — {shown}" if shown else "") + " (recibo " + ", ".join(f"#{r.sequence}" for r in ran[:4])
-                     + ").")
+    if ok:
+        lines.append(f"✓ Recibo do anfitrião: calculadora do OpenJarvis executada {len(ok)} vez(es) — "
+                     + "; ".join(f"#{x['seq']}: {x['expression']} = {x['result']}" for x in ok[:4])
+                     + ". O recibo prova a execução, não a correcção da resposta.")
+        vals = [(x, _num(x["result"])) for x in ok]
+        missing = [x for x, v in vals if v is not None and not _answer_has(v, answer)]
+        if missing:
+            lines.append("⚠ Recibo do anfitrião: o resultado da calculadora "
+                         + ", ".join(f"#{x['seq']} = {x['result']}" for x in missing[:4])
+                         + " não aparece na resposta — confira a resposta com o recibo.")
         unasked_pct = (_PCT_SIGN.search(answer) and not _PCT_SIGN.search(question)
-                       and not re.search(r"percent|taxa|margem|varia|cresc|desconto|juro|iva", question, re.I)
-                       and not any("*100" in (e.get("expression") or "").replace(" ", "") for e in evid))
+                       and not re.search(r"percent|taxa|margem|varia|cresc|desconto|juro|iva|rate|growth", question, re.I)
+                       and not any("*100" in (x["expression"] or "").replace(" ", "") for x in ok))
         if unasked_pct:
             lines.append("⚠ Recibo do anfitrião: a resposta mostra uma percentagem que não foi pedida nem calculada "
                          "pela calculadora — não a considere confirmada.")
-    failed = [r for r in calc if r.status not in ("OK",)]
-    if failed:
-        lines.append(f"⚠ Recibo do anfitrião: {len(failed)} chamada(s) à calculadora sem resultado válido "
-                     f"({', '.join(sorted({str(r.status) for r in failed}))}).")
-    if asked and not ran:
+    other = [x for x in b if x["state"] != "OK"]
+    if other:
+        names = {"DENIED": "recusada pela política", "ORPHAN": "execução não vinculada a nenhuma decisão",
+                 "LATE": "terminou depois do prazo (resultado não usado)", "UNBOUND": "sem resultado vinculado",
+                 "NOT_EXECUTED": "aprovada mas não executada", "TIMED_OUT": "excedeu o tempo",
+                 "FAILED": "expressão inválida ou erro"}
+        lines.append("⚠ Recibo do anfitrião: " + "; ".join(
+            f"#{x['seq']} {names.get(x['state'], x['state'])}" for x in other[:6]) + " — não contam como cálculo.")
+    if asked and not ok:
         lines.append("⚠ Recibo do anfitrião: nenhuma calculadora foi executada nesta resposta — o resultado "
                      "numérico não foi verificado.")
     return lines
