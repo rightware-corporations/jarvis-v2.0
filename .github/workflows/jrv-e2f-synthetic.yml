@@ -6,6 +6,9 @@ on:
     paths:
       - rightware/control_plane.py
       - rightware/scheduling.py
+      - rightware/gui/delivery.py
+      - labs/presentation/serve.py
+      - tests/test_delivery_task_launcher.py
       - tests/test_reuse01_e2f_scheduling.py
       - .github/workflows/jrv-e2f-synthetic.yml
 permissions:
@@ -28,4 +31,4 @@ jobs:
           PYTHONPATH: vendor/openjarvis/src
         run: |
           python3 -c 'from rightware.scheduling import ScheduledControlPlane'
-          python3 -m unittest tests.test_reuse01_e2f_scheduling.SchedulingBoundary -v
+          python3 -m unittest tests.test_reuse01_e2f_scheduling.SchedulingBoundary tests.test_delivery_task_launcher -v

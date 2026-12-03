@@ -111,6 +111,8 @@ if __name__ == "__main__":
     a.add_argument("--storage", choices=("sqlite", "postgres"), default="sqlite", help="DB01: explicit storage selection; never fall back")
     a.add_argument("--state-dir", help="LIVE02: existing private persistent directory outside checkout; missing/corrupt stores refuse startup")
     a.add_argument("--voz", action="store_true")
+    a.add_argument("--tarefa-ensaio", action="store_true",
+                   help="Activa a comparação supervisionada de ficheiros SINTÉTICOS P1 (um operador apenas)")
     a.add_argument("--memoria-dono", help="JRV-M01: activa a memória pessoal persistente deste dono (ex.: lab:alfa, "
                                           "local:issa). Um dono por processo; nunca a sessão B6.")
     a.add_argument("--donos", default="", help="INT01: rótulo=dono separados por vírgula (ex.: operador=lab:operador,"
@@ -121,6 +123,12 @@ if __name__ == "__main__":
     a.add_argument("--documentos-ficheiro", default=None, help="SQLite dos documentos (por omissão .runtime/knowledge/…)")
     a.add_argument("--memoria-ficheiro", default=None, help="SQLite (por omissão .runtime/memory/jarvis-memory.sqlite3)")
     x = a.parse_args()
+    if x.tarefa_ensaio:
+        from rightware.gui.delivery import validate_trial_scope
+        try:
+            validate_trial_scope(x.donos, x.memoria_dono, x.public_origin)
+        except ValueError as exc:
+            a.error(str(exc))
     postgres = None
     if x.storage == "postgres":
         if x.state_dir or x.memoria_ficheiro or x.documentos_ficheiro or not x.donos or not x.documentos or x.memoria_dono:
@@ -260,6 +268,7 @@ if __name__ == "__main__":
                               documents=documents,
                               channel="texto/voz")
     app, bridge = build_app(port=x.port, models=[x.model], deadline=240.0, adapter_factory=lambda m: adapter,
+                            trial=x.tarefa_ensaio,
                             public_origin=x.public_origin, public_minutes=x.public_minutes, voice=x.voz,
                             owners=owners or None, memory=memory, documents=documents,
                             public_deadline=x.public_deadline)
