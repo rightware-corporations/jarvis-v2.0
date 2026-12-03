@@ -29,3 +29,49 @@ jobs:
         env:
           OPENJARVIS_API_KEY: synthetic-configuration-only
         run: docker compose config --quiet
+
+  arm64-readiness:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: ARM64 native source and tools
+        env:
+          PYTHONPATH: vendor/openjarvis/src
+        run: |
+          test "$(uname -m)" = aarch64
+          uname -m
+          python labs/reuse01/upstream_cloud_inventory.py
+      - name: Install existing pinned voice packages (no models)
+        run: |
+          python -m pip install --only-binary=:all: $(python -c 'from rightware.gui.voice import PACKAGES; print(" ".join(PACKAGES))')
+      - name: Native ARM64 voice imports and private state recovery
+        env:
+          PYTHONPATH: vendor/openjarvis/src
+          HF_HUB_OFFLINE: '1'
+        run: |
+          python - <<'PY'
+          import tempfile
+          from pathlib import Path
+          import av, ctranslate2, faster_whisper, kokoro_onnx, onnxruntime, soundfile
+          from rightware.gui.recovery import initialize, state_files
+          print("PASS ARM64 voice package imports; no models loaded")
+          with tempfile.TemporaryDirectory() as tmp:
+              state = Path(tmp) / "state"
+              initialize(state)
+              assert set(state_files(state)) == {"memory", "documents"}
+              try:
+                  initialize(state)
+              except FileExistsError:
+                  print("PASS existing state cannot be overwritten")
+              else:
+                  raise AssertionError("existing state overwritten")
+              assert set(state_files(state)) == {"memory", "documents"}
+              print("PASS private memory/document stores created and reopened")
+          PY
