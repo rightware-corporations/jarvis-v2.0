@@ -110,7 +110,9 @@ def part_c(mode: str, log: Path | None):
         t0 = time.monotonic()
         reply = adapter.reply(text, ())
         last = adapter._last or {}
-        out.append({"kind": kind, "route": last.get("route"), "router_s": (adapter.router.last or {}).get("seconds"),
+        out.append({"kind": kind, "route": last.get("route"), "pre_route": last.get("pre_route"),
+                    "tools": last.get("tools"),
+                    "router_s": (adapter.router.last or {}).get("seconds") if not last.get("pre_route") else 0.0,
                     "seconds": round(time.monotonic() - t0, 2), "runner_loads": loads(log) - l0 if l0 >= 0 else None,
                     "reply_chars": len(reply or "")})
     if mode == "legacy":
@@ -120,11 +122,57 @@ def part_c(mode: str, log: Path | None):
     return out
 
 
+def unload():
+    """Cold start: ask Ollama to unload the model now (keep_alive 0); the next request reloads it."""
+    body = json.dumps({"model": MODEL, "keep_alive": 0}).encode()
+    req = urllib.request.Request("http://127.0.0.1:11434/api/generate", data=body,
+                                 headers={"Content-Type": "application/json"})
+    with OPEN.open(req, timeout=120) as r:
+        r.read()
+
+
+def part_v(wav: Path | None):
+    """STT/TTS with the SAME upstream backends the GUI server uses (rightware.gui.voice), synthetic audio only."""
+    import os
+    import time as _t
+    from rightware.gui import voice as V
+    res = {}
+    t0 = _t.monotonic()
+    stt = V.whisper_backend()
+    if wav and wav.exists():
+        audio = wav.read_bytes()
+        t1 = _t.monotonic()
+        r1 = stt.transcribe(audio, format="wav", language="pt")
+        t2 = _t.monotonic()
+        stt.transcribe(audio, format="wav", language="pt")
+        t3 = _t.monotonic()
+        res["stt"] = {"audio_bytes": len(audio), "cold_s_incl_load": round(t2 - t0, 2), "first_call_s": round(t2 - t1, 2),
+                      "warm_s": round(t3 - t2, 2), "text_chars": len((r1.text or "").strip())}
+    tts = V.make_tts()
+    short = f"Doze vezes sete são oitenta e quatro. Referência {int(_t.time())}."
+    long = ("Com base no relatório anual de 2025, o resultado líquido foi de noventa e seis milhões de meticais, "
+            "indicado na página dois. A diferença face ao ano anterior foi calculada com a calculadora e o recibo "
+            "do anfitrião confirma a execução. Posso preparar um resumo das principais conclusões, se quiser. "
+            f"Referência {int(_t.time())}.")
+    t0 = _t.monotonic()
+    a = tts.synthesize(short)
+    t1 = _t.monotonic()
+    b = tts.synthesize(long)
+    t2 = _t.monotonic()
+    c = tts.synthesize(short)
+    t3 = _t.monotonic()
+    res["tts"] = {"short_chars": len(short), "cold_short_s_incl_load": round(t1 - t0, 2), "cold_cache": a.metadata.get("cache"),
+                  "long_chars": len(long), "warm_long_s": round(t2 - t1, 2), "long_audio_s": b.duration_seconds,
+                  "repeat_short_s": round(t3 - t2, 2), "repeat_cache": c.metadata.get("cache")}
+    return res
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--ollama-log", type=Path)
     a.add_argument("--parts", default="a,b,c-legacy,c-shared")
     a.add_argument("--out", required=True)
+    a.add_argument("--wav", type=Path, help="synthetic speech WAV for STT timing (part v)")
     x = a.parse_args()
     res = {"mission": "JRV-REUSE01-B", "classification": "REAL local inference (lab, synthetic prompts, offline)",
            "model": MODEL, "machine": {"cpus": __import__("os").cpu_count(), "arch": platform.machine()},
@@ -144,6 +192,15 @@ def main():
         if f"c-{mode}" in parts:
             res[f"C_rightware_{mode}"] = part_c(mode, x.ollama_log)
             save()
+    if "cold" in parts:                       # current product path from a cold model, then again warm
+        unload()
+        res["C_rightware_shared_cold"] = part_c("shared", x.ollama_log)
+        save()
+        res["C_rightware_shared_warm"] = part_c("shared", x.ollama_log)
+        save()
+    if "v" in parts:
+        res["V_voice"] = part_v(x.wav)
+        save()
     res["finished"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     save()
     print(json.dumps(res, ensure_ascii=False, indent=1))
