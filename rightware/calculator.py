@@ -153,7 +153,7 @@ def receipt_lines(receipts, outcomes, *, asked: bool, question: str, answer: str
     lines: list[str] = []
     if ok:
         lines.append(f"✓ Recibo do anfitrião: calculadora do OpenJarvis executada {len(ok)} vez(es) — "
-                     + "; ".join(f"#{x['seq']}: {x['expression']} = {x['result']}" for x in ok[:4])
+                     + "; ".join(f"#{x['seq']}: `{(x['expression'] or '?').replace('`', chr(39))}` = {x['result']}" for x in ok[:4])
                      + ". O recibo prova a execução, não a correcção da resposta.")
         vals = [(x, _num(x["result"])) for x in ok]
         missing = [x for x, v in vals if v is not None and not _answer_has(v, answer)]

@@ -85,7 +85,7 @@ class Receipts(unittest.TestCase):
         out = a.reply("Quanto é 12 vezes 7?", ())
         self.assertEqual((r.calls, d.calls), (0, 0))                      # deterministic pre-route, no router turn
         self.assertEqual(a._last["pre_route"], "aritmética")
-        self.assertIn("✓ Recibo do anfitrião: calculadora do OpenJarvis executada 1 vez(es) — #1: 12*7 = 84.0", out)
+        self.assertIn("✓ Recibo do anfitrião: calculadora do OpenJarvis executada 1 vez(es) — #1: `12*7` = 84.0", out)
         self.assertIn("prova a execução, não a correcção", out)
         self.assertNotIn("não aparece na resposta", out)
         rec = [x for x in a._last["receipts"] if x["tool"] == "calculator"]
@@ -95,7 +95,7 @@ class Receipts(unittest.TestCase):
         a = self.adapter([call("calculator", {"expression": "(50000-35000)/50000*100 + sqrt(144)"}),
                           say("O resultado é 42.")])
         out = a.reply("Calcula (50000-35000)/50000*100 + raiz quadrada de 144", ())
-        self.assertIn("(50000-35000)/50000*100 + sqrt(144) = 42.0", out)
+        self.assertIn("`(50000-35000)/50000*100 + sqrt(144)` = 42.0", out)
 
     def test_answer_without_calculator_is_flagged_not_verified(self):
         a = self.adapter([say("12 × 7 = 84.")])
@@ -119,7 +119,7 @@ class Receipts(unittest.TestCase):
         a = self.adapter([call("calculator", {"expression": "240*15/100"}), say("15% de 240 = 36.")])
         out = a.reply("Calcula 15% de 240.", ())
         self.assertNotIn("não foi pedida", out)
-        self.assertIn("240*15/100 = 36.0", out)
+        self.assertIn("`240*15/100` = 36.0", out)
 
     def test_invalid_expression_receipt_reports_failure(self):
         a = self.adapter([call("calculator", {"expression": "import os"}), say("Não consegui calcular.")])
@@ -139,11 +139,16 @@ class Receipts(unittest.TestCase):
         h += [("user", "Quanto é 12 vezes 7?"), ("assistant", o1)]
         o2 = a.reply("E 84 a dividir por 4?", tuple(h))
         o3 = a.reply("Obrigado, JARVIS.", tuple(h))
-        self.assertIn("12*7 = 84.0", o1)
-        self.assertIn("84/4 = 21.0", o2)
+        self.assertIn("`12*7` = 84.0", o1)
+        self.assertIn("`84/4` = 21.0", o2)
         self.assertNotIn("12*7", o2)                                       # receipts are per turn, not cumulative
         self.assertEqual(o3, "Resposta directa.")                          # non-calculation still uses the router
         self.assertEqual((r.calls, d.calls), (1, 1))
+
+    def test_expression_is_code_formatted_so_markdown_cannot_eat_operators(self):
+        # REAL INT01 run5: '#1: 23*19 = 437.0; #2: 23*19 …' rendered as '2319' (asterisks became italics)
+        a = self.adapter([call("calculator", {"expression": "23*19"}), say("437.")])
+        self.assertIn("#1: `23*19` = 437.0", a.reply("What is 23 times 19?", ()))
 
     def test_strip_only_touches_receipt_lines(self):
         self.assertEqual(strip_imitated_receipts("a\nRecibo do anfitrião: x\nb"), "a\nb")
@@ -199,7 +204,7 @@ class B3Binding(unittest.TestCase):
         from rightware.calculator import receipt_lines
         lines = receipt_lines([self.rec(1, "12*7")], [self.out("12*7")], asked=True,
                               question="Quanto é 12 vezes 7?", answer="12 vezes 7 são 74.")
-        self.assertIn("#1: 12*7 = 84.0", lines[0])
+        self.assertIn("#1: `12*7` = 84.0", lines[0])
         self.assertIn("não aparece na resposta", lines[1])
 
     def test_portuguese_formatting_of_the_result_is_recognised(self):
@@ -214,7 +219,7 @@ class B3Binding(unittest.TestCase):
                                                              call("calculator", {"expression": "36/60*100"}, "b"),
                                                              say("A diferença é 36, ou seja 60% de 60.")]))
         out = a.reply("Calcula a diferença entre 96 e 60 e a percentagem sobre 60.", ())
-        self.assertIn("#1: 96-60 = 36.0; #2: 36/60*100 = 60.0", out)
+        self.assertIn("#1: `96-60` = 36.0; #2: `36/60*100` = 60.0", out)
         self.assertNotIn("não foi pedida", out)                    # legitimate, requested percentage
 
     def test_policy_denied_call_is_reported_through_the_real_ledger(self):
@@ -278,7 +283,7 @@ class B3Retry(unittest.TestCase):
         out = a.reply("Quanto é 15% de 240?", ())
         self.assertTrue(a._last["calc_retry"])
         self.assertNotIn("confirma que", out)
-        self.assertIn("#1: 240*15/100 = 36.0", out)
+        self.assertIn("#1: `240*15/100` = 36.0", out)
         self.assertIn("INSTRUÇÃO DO ANFITRIÃO", str(e2.seen[0]))           # host-owned note, retry run only
         self.assertNotIn("INSTRUÇÃO DO ANFITRIÃO", str(e1.seen[0]))
 
