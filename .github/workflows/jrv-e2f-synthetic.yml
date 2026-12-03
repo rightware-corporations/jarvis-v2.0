@@ -1,0 +1,31 @@
+name: RIGHTWARE E2-F synthetic scheduler gate
+on:
+  push:
+    branches:
+      - integration/jrv-b6-private-access-20261123
+    paths:
+      - rightware/control_plane.py
+      - rightware/scheduling.py
+      - tests/test_reuse01_e2f_scheduling.py
+      - .github/workflows/jrv-e2f-synthetic.yml
+permissions:
+  contents: read
+jobs:
+  scheduler-boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Verify pinned source
+        run: |
+          test "$(git -C vendor/openjarvis rev-parse HEAD)" = f21d902f4d3bd7f0f3f138f1a4613019a394b549
+          python3 --version
+      - name: Synthetic ControlPlane and Scheduler boundary (no inference)
+        env:
+          PYTHONPATH: vendor/openjarvis/src
+        run: |
+          python3 -c 'from rightware.scheduling import ScheduledControlPlane'
+          python3 -m unittest tests.test_reuse01_e2f_scheduling.SchedulingBoundary -v
