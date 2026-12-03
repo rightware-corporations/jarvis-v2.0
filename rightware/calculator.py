@@ -82,6 +82,9 @@ RECEIPT_LABEL = re.compile(r"^\s*[*_>\-•]*\s*[✓⚠]?\s*Recibo do anfitri[aã
 # expressão … — #3") without any calculator run. Any line claiming a receipt/execution of the calculator is host-owned.
 IMITATION = re.compile(r"recibo do anfitri[aã]o|execu[cç][aã]o da calculadora|calculadora do openjarvis|"
                        r"openjarvis calculator|calculator (?:receipt|execution)|^\W*[✓✔✅]\W*.*\bcalculad", re.I)
+CLAIM_USE = re.compile(r"\b(?:a\s+calculadora\s+(?:confirm|mostr|indic|d[áa]|deu|devolv|calcul)|usei\s+a\s+calculadora|"
+                       r"(?:com|pela|na)\s+calculadora|calculator\s+(?:confirm|show|gave|return)|"
+                       r"(?:used|using)\s+the\s+calculator)", re.I)
 _PCT_SIGN = re.compile(r"\d\s*%|por\s*cento", re.I)
 
 
@@ -171,7 +174,10 @@ def receipt_lines(receipts, outcomes, *, asked: bool, question: str, answer: str
                  "FAILED": "expressão inválida ou erro"}
         lines.append("⚠ Recibo do anfitrião: " + "; ".join(
             f"#{x['seq']} {names.get(x['state'], x['state'])}" for x in other[:6]) + " — não contam como cálculo.")
-    if asked and not ok:
+    if not ok and CLAIM_USE.search(answer):
+        lines.append("⚠ Recibo do anfitrião: a resposta afirma ter usado a calculadora, mas nenhuma execução foi "
+                     "registada nesta resposta — não a considere verificada.")
+    elif asked and not ok:
         lines.append("⚠ Recibo do anfitrião: nenhuma calculadora foi executada nesta resposta — o resultado "
                      "numérico não foi verificado.")
     return lines

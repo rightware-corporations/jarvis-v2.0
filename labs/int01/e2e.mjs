@@ -96,9 +96,10 @@ try {
     const rec = receiptOk(a, v) && execCalc(st) > 0;
     const unaskedPct = /não foi pedida/.test(a) || (pct === 'none' && /%|por cento|percent/i.test(m));
     const lang = en ? /\b(the|is|equals|result|answer)\b/i.test(m) : true;
-    const ok = valueInAnswer && (!requireReceipt || rec) && !unaskedPct && lang;
+    const falseClaim = /afirma ter usado a calculadora/.test(a);          // host flag: claim without execution
+    const ok = valueInAnswer && (!requireReceipt || rec) && !unaskedPct && lang && !falseClaim;
     step(`B3 ${label}`, ok, JSON.stringify({ secs, valueInAnswer, receipt: rec, calc_receipts: execCalc(st), pre_route: st.pre_route,
-      route: st.route, unaskedPct, lang }) + ' ' + a.slice(0, 260).replace(/\n/g, ' '));
+      route: st.route, unaskedPct, lang, falseClaim }) + ' ' + a.slice(0, 260).replace(/\n/g, ' '));
     return a;
   };
   const r1 = { ...calcState.activity };

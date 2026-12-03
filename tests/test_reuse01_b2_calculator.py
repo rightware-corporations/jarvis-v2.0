@@ -262,6 +262,53 @@ class B3Imitation(unittest.TestCase):
 
 
 @unittest.skipIf(ToolChatAdapter is None, "pinned OpenJarvis venv required")
+class B3Retry(unittest.TestCase):
+    """Observed with REAL Qwen (INT01 B3 run2): on later turns the model answered a detected calculation without
+    calling the calculator ('A calculadora confirma que 15% de 240 é 36,0'). One bounded host retry."""
+
+    def adapter(self, engines):
+        it = iter(engines)
+        return ToolChatAdapter("fake", sites=(), persona="P", allow=("calc",), extra_tools_factory=calculator_tools,
+                               engine_factory=lambda: next(it))
+
+    def test_skipped_tool_triggers_one_retry_and_the_first_answer_is_discarded(self):
+        e1 = Scripted([say("A calculadora confirma que 15% de 240 é 36,0.")])
+        e2 = Scripted([call("calculator", {"expression": "240*15/100"}), say("15% de 240 = 36.")])
+        a = self.adapter([e1, e2])
+        out = a.reply("Quanto é 15% de 240?", ())
+        self.assertTrue(a._last["calc_retry"])
+        self.assertNotIn("confirma que", out)
+        self.assertIn("#1: 240*15/100 = 36.0", out)
+        self.assertIn("INSTRUÇÃO DO ANFITRIÃO", str(e2.seen[0]))           # host-owned note, retry run only
+        self.assertNotIn("INSTRUÇÃO DO ANFITRIÃO", str(e1.seen[0]))
+
+    def test_retry_that_still_skips_the_tool_flags_the_false_claim(self):
+        a = self.adapter([Scripted([say("A calculadora confirma 36.")]), Scripted([say("A calculadora confirma 36.")])])
+        out = a.reply("Quanto é 15% de 240?", ())
+        self.assertIn("afirma ter usado a calculadora, mas nenhuma execução foi registada", out)
+        self.assertNotIn("✓ Recibo", out)
+
+    def test_no_retry_when_something_was_executed(self):
+        e1 = Scripted([call("calculator", {"expression": "import os"}), say("Não consegui.")])
+        a = self.adapter([e1, Scripted([say("não devia correr")])])
+        out = a.reply("Calcula 2 + 2 com import os", ())
+        self.assertFalse(a._last["calc_retry"])
+        self.assertNotIn("não devia correr", out)
+
+    def test_no_retry_for_non_calculations(self):
+        a = self.adapter([Scripted([say("Olá!")]), Scripted([say("não devia correr")])])
+        self.assertEqual(a.reply("Olá JARVIS", ()), "Olá!")
+        self.assertFalse(a._last["calc_retry"])
+
+    def test_false_claim_flagged_even_without_detected_intent(self):
+        from rightware.calculator import receipt_lines
+        lines = receipt_lines((), [], asked=False, question="E se forem 20%?",
+                              answer="A calculadora confirma que 20% de 240 é 48,0.")
+        self.assertEqual(len(lines), 1)
+        self.assertIn("afirma ter usado a calculadora", lines[0])
+
+
+@unittest.skipIf(ToolChatAdapter is None, "pinned OpenJarvis venv required")
 class B3OtherIntents(unittest.TestCase):
     NOT_ARITHMETIC = ["Lembra-te que a versão 2.1.3 saiu ontem", "A fatura INV-2025-0012 está paga?",
                       "O meu ecrã é 1920x1080", "A reunião é dia 27/11", "Liga para +258841234567",

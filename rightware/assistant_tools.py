@@ -23,6 +23,8 @@ from rightware.agent.policy import Budgets
 SEARCH_TOOLS = ("web_search", "web_type", "web_submit", "web_find")
 READ_TOOLS = ("web_open", "web_follow", "web_read", "doc_read")
 MAX_REPLY = 4000
+CALC_RETRY_NOTE = (" INSTRUÇÃO DO ANFITRIÃO para esta mensagem: o pedido é um cálculo; chama a ferramenta calculator com "
+                   "a expressão exacta ANTES de responder e responde com o resultado que ela devolver.")
 
 
 ROUTER_SYSTEM = (
@@ -185,25 +187,38 @@ class ToolChatAdapter:
             if documents is not None and documents.store.list(documents.owner()):
                 extra = {**(extra or {}), **documents.tools(text)}
                 allow.add("documents")
-            session = AgentSession(self._engine(), self.model, allow=allow, confirm=lambda q: None,
-                                   sites=self.sites, browser_fetcher=self.browser_fetcher, budgets=self.budgets,
-                                   extra_tools=extra,
-                                   max_turns=self.max_turns, audit_path=self.audit_path, receipts=True,
-                                   persona=persona, start_url=self.start_url,
-                                   search_template=self.search_template,
-                                   research=(self.research_factory() if self.research_factory else None))
-            self.research = session.research
-            self._session = session
-            try:
-                result = session.run(text, history=tuple(history))
-            finally:
-                self._session = None
-            log = list(getattr(getattr(session, "_policy", None), "log", []) or [])
+            def run_session(persona_text):
+                session = AgentSession(self._engine(), self.model, allow=allow, confirm=lambda q: None,
+                                       sites=self.sites, browser_fetcher=self.browser_fetcher, budgets=self.budgets,
+                                       extra_tools=extra,
+                                       max_turns=self.max_turns, audit_path=self.audit_path, receipts=True,
+                                       persona=persona_text, start_url=self.start_url,
+                                       search_template=self.search_template,
+                                       research=(self.research_factory() if self.research_factory else None))
+                self.research = session.research
+                self._session = session
+                try:
+                    return session, session.run(text, history=tuple(history))
+                finally:
+                    self._session = None
+            session, result = run_session(persona)
             receipts = tuple(getattr(session, "receipts", ()) or ())
+            calc_retry = False
+            # REUSE01-B3 (observed with real Qwen 2B in INT01): on later turns the model answered a detected
+            # calculation without calling the calculator. ONE bounded host retry, only when NOTHING was executed in
+            # the first run (no side effects to repeat), the run was not halted/cancelled, and the calculator is
+            # enabled. The first answer is discarded; receipts and policy are those of the retry run.
+            if (calc_intent and "calculator" in (extra or {}) and result.halted is None
+                    and not any(r.executed for r in receipts)):
+                calc_retry = True
+                session, result = run_session(persona + CALC_RETRY_NOTE)
+                receipts = tuple(getattr(session, "receipts", ()) or ())
+            log = list(getattr(getattr(session, "_policy", None), "log", []) or [])
             self._last = {"completion": result.completion, "sources": [s.get("final_url") for s in result.sources],
                           "tools": [o.tool for o in result.outcomes], "halted": result.halted, "flags": result.flags,
                           "tool_calls": len(log), "route": "ferramentas" if self.router is not None else None,
                           "pre_route": "aritmética" if calc_intent else None,
+                          "calc_retry": calc_retry,
                           "receipts": [{"seq": r.sequence, "tool": r.tool, "status": r.status, "executed": r.executed,
                                         "binding": r.binding} for r in receipts][:12],
                           "research": result.verification.get("research"),
