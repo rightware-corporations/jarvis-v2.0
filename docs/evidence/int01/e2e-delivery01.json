@@ -1,0 +1,1795 @@
+{
+ "steps": [
+  {
+   "n": "operador: GET confirmação (2×) não consome",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "n": "operador: POST consome + cookie Secure/HttpOnly/Strict + redirecção /",
+   "ok": true,
+   "detail": "secure=true"
+  },
+  {
+   "n": "operador: Origin real no POST do formulário (não null)",
+   "ok": true,
+   "detail": "Origin=https://jarvis-e2e.example"
+  },
+  {
+   "n": "operador: link usado já não serve",
+   "ok": true,
+   "detail": "status=403"
+  },
+  {
+   "n": "build: bundle corresponde ao código (overlay) e revisão registada",
+   "ok": true,
+   "detail": "{\"backend_commit\":\"91ea7c08664b\",\"bundle_commit\":\"f5aed48df692\",\"bundle_overlay_matches_source\":true,\"match\":true}"
+  },
+  {
+   "n": "activar JARVIS → saudação sintetizada (pf_dora)",
+   "ok": true,
+   "detail": "status=200"
+  },
+  {
+   "n": "conversa por texto (multiplicação sem percentagem; actividade de ferramentas)",
+   "ok": true,
+   "detail": "{\"result\":true,\"unexpectedPercentage\":false,\"toolActivity\":true,\"pass\":true} Quanto é 12 vezes 7?  O resultado de 12 vezes 7 é 84,0.  Cálculo:  12 × 7 = 84 12×7=84  ✓ Recibo do anfitrião: calculadora do OpenJarvis executada 2 vez(es) — #"
+  },
+  {
+   "n": "B3 recibo específico da multiplicação (12×7, estado + texto)",
+   "ok": true,
+   "detail": "{\"receipts\":[{\"seq\":1,\"tool\":\"calculator\",\"status\":\"OK\",\"executed\":true,\"binding\":\"BOUND\"},{\"seq\":2,\"tool\":\"calculator\",\"status\":\"OK\",\"executed\":true,\"binding\":\"BOUND\"}],\"pre_route\":\"aritmética\"}"
+  },
+  {
+   "n": "B3 cálculo complexo ((1250-830)/7 + raiz de 144 = 72)",
+   "ok": true,
+   "detail": "{\"secs\":\"25.6\",\"valueInAnswer\":true,\"receipt\":true,\"calc_receipts\":1,\"pre_route\":\"aritmética\",\"route\":\"ferramentas\",\"unaskedPct\":false,\"lang\":true,\"falseClaim\":false} Calcula (1250 - 830) / 7 + raiz quadrada de 144.  O resultado da tua conta é 72,0.  Cálculo detalhado:  (1250 - 830) = 420 420 / 7 = 60 √144 = 12 60 + 12 = 72,0  ✓ Recibo do anfitrião: calculadora do OpenJarvis executada 1 vez(es) — #1: (1250 - 830) / 7 + sqrt"
+  },
+  {
+   "n": "B3 percentagem legítima (15% de 240 = 36)",
+   "ok": true,
+   "detail": "{\"secs\":\"25.3\",\"valueInAnswer\":true,\"receipt\":true,\"calc_receipts\":1,\"pre_route\":\"aritmética\",\"route\":\"ferramentas\",\"unaskedPct\":false,\"lang\":true,\"falseClaim\":false} Quanto é 15% de 240?  15% de 240 é 36,0.  Cálculo:  240 × 15 / 100 = 36 240×15/100=36.  O resultado foi obtido pela calculadora exata.  ✓ Recibo do anfitrião: calculadora do OpenJarvis executada 1 vez(es) — #1: 15*240/100 = 36.0. O recibo prova a execução, não"
+  },
+  {
+   "n": "B3 pedido consecutivo com contexto (e se forem 20%? = 48)",
+   "ok": true,
+   "detail": "{\"secs\":\"14.9\",\"valueInAnswer\":true,\"receipt\":false,\"calc_receipts\":0,\"pre_route\":null,\"route\":\"ferramentas\",\"unaskedPct\":false,\"lang\":true,\"falseClaim\":false} E se forem 20%?  20% de 240 é 48,0.  Cálculo:  240 × 20 / 100 = 48 240×20/100=48.  JARVIS · resposta do modelo local qwen3.5:2b — NÃO verificada · ferramentas: cotações oficiais e pesquisa (OFFLINE (documentos recolhidos a 24/11/2026)) · sem memória persistent"
+  },
+  {
+   "n": "B3 inglês (23 times 19 = 437)",
+   "ok": false,
+   "detail": "{\"secs\":\"19.7\",\"valueInAnswer\":true,\"receipt\":true,\"calc_receipts\":1,\"pre_route\":\"aritmética\",\"route\":\"ferramentas\",\"unaskedPct\":false,\"lang\":false,\"falseClaim\":false} What is 23 times 19?  23 × 19 = 437.0  ✓ Recibo do anfitrião: calculadora do OpenJarvis executada 1 vez(es) — #1: 23*19 = 437.0. O recibo prova a execução, não a correcção da resposta.  JARVIS · resposta do modelo local qwen3.5:2b — NÃO verificada · ferramenta"
+  },
+  {
+   "n": "transcrição: multipart aceite e texto ditado no campo",
+   "ok": true,
+   "detail": "status=200 texto=«Quanto a 12 vezes 7.»"
+  },
+  {
+   "n": "reproduzir resposta (ouvir)",
+   "ok": true,
+   "detail": "status=200"
+  },
+  {
+   "n": "ensinar preferência (escrita real confirmada pelo anfitrião)",
+   "ok": false,
+   "detail": "er para enviar · Shift+Enter para nova linha JARVIS PRONTO Ouvir saudação  Respostas do modelo: NÃO verificadas  MISSÕES SUPERVISIONADAS  Nenhuma missão foi activada pelo anfitrião.  Ainda não há resultados nesta sessão."
+  },
+  {
+   "n": "nova conversa recupera a preferência",
+   "ok": true,
+   "detail": "Em que moeda devo apresentar o relatório mensal de vendas?  Olá, Issa. Como assistente JARVIS, preciso distinguir entre factos e simulações para responder com precisão.  Fato: Não tenho acesso a dados"
+  },
+  {
+   "n": "carregar PDF pela interface",
+   "ok": true,
+   "detail": "Documento «relatorio-anual-2025.pdf» carregado. Pergunta ao JARVIS sobre ele."
+  },
+  {
+   "n": "consultar informação e página",
+   "ok": true,
+   "detail": "No relatório anual 2025, qual foi o resultado líquido e em que página aparece?  Fato (documento não confiável): O resultado líquido do relatório anual 2025 foi de 96 milhões de meticais.  Página: [S1] — Página 2 do documento \"relatorio-anual-2025.pdf\" ⚠(não co"
+  },
+  {
+   "n": "R02: no automatic recording with silent analyser",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "n": "R02: blank HTTP 200 gives visible error and returns to listening",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "n": "REUSE01: punctuation-only HTTP 200 is rejected and listening resumes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "n": "R02: manual fallback bypasses VAD and reaches real STT after retry",
+   "ok": true,
+   "detail": "status=200; text_chars=20"
+  },
+  {
+   "n": "conversa contínua: a ouvir → a gravar → a transcrever → a pensar → a falar",
+   "ok": true,
+   "detail": "listening,recording,transcribing,thinking,speaking"
+  },
+  {
+   "n": "excepção",
+   "ok": false,
+   "detail": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-rw=\"mem-delete\"]').first()\u001b[22m\n"
+  }
+ ],
+ "network": [
+  {
+   "m": "GET",
+   "p": "/rw-login",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/rw-login",
+   "s": 200
+  },
+  {
+   "m": "POST",
+   "p": "/rw-login",
+   "s": 303
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/managed-agents",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/documents",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/connectors",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/models",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/speech/health",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/speech/tts/health",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/info",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/managed-agents",
+   "s": 403
+  },
+  {
+   "m": "POST",
+   "p": "/v1/speech/synthesize",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "POST",
+   "p": "/v1/chat/completions",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/managed-agents",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/managed-agents",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/managed-agents",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/managed-agents",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/documents",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "POST",
+   "p": "/v1/chat/completions",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/managed-agents",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/documents",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "POST",
+   "p": "/v1/chat/completions",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/managed-agents",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/documents",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "POST",
+   "p": "/v1/chat/completions",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/documents",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "POST",
+   "p": "/v1/chat/completions",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/managed-agents",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/documents",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "POST",
+   "p": "/v1/speech/transcribe",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "POST",
+   "p": "/v1/speech/synthesize",
+   "s": 200
+  },
+  {
+   "m": "POST",
+   "p": "/v1/chat/completions",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/managed-agents",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/documents",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "POST",
+   "p": "/v1/chat/completions",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/managed-agents",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/documents",
+   "s": 200
+  },
+  {
+   "m": "POST",
+   "p": "/v1/rightware/documents/upload",
+   "s": 200
+  },
+  {
+   "m": "POST",
+   "p": "/v1/chat/completions",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/managed-agents",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/documents",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "POST",
+   "p": "/v1/speech/transcribe",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "POST",
+   "p": "/v1/speech/transcribe",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "POST",
+   "p": "/v1/speech/transcribe",
+   "s": 200
+  },
+  {
+   "m": "POST",
+   "p": "/v1/chat/completions",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/managed-agents",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/documents",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "POST",
+   "p": "/v1/speech/transcribe",
+   "s": 200
+  },
+  {
+   "m": "POST",
+   "p": "/v1/chat/completions",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/documents",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/documents",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/memory",
+   "s": 200
+  },
+  {
+   "m": "POST",
+   "p": "/v1/rightware/documents/delete",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/documents",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/memory",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/savings",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/managed-agents",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  },
+  {
+   "m": "GET",
+   "p": "/v1/approvals/pending",
+   "s": 403
+  },
+  {
+   "m": "GET",
+   "p": "/v1/rightware/state",
+   "s": 200
+  }
+ ],
+ "origins": [
+  {
+   "path": "/rw-login",
+   "origin": "https://jarvis-e2e.example"
+  },
+  {
+   "path": "/v1/speech/synthesize",
+   "origin": null
+  },
+  {
+   "path": "/v1/chat/completions",
+   "origin": null
+  },
+  {
+   "path": "/v1/chat/completions",
+   "origin": null
+  },
+  {
+   "path": "/v1/chat/completions",
+   "origin": null
+  },
+  {
+   "path": "/v1/chat/completions",
+   "origin": null
+  },
+  {
+   "path": "/v1/chat/completions",
+   "origin": null
+  },
+  {
+   "path": "/v1/speech/transcribe",
+   "origin": null
+  },
+  {
+   "path": "/v1/speech/synthesize",
+   "origin": null
+  },
+  {
+   "path": "/v1/chat/completions",
+   "origin": null
+  },
+  {
+   "path": "/v1/chat/completions",
+   "origin": null
+  },
+  {
+   "path": "/v1/rightware/documents/upload",
+   "origin": null
+  },
+  {
+   "path": "/v1/chat/completions",
+   "origin": null
+  },
+  {
+   "path": "/v1/speech/transcribe",
+   "origin": "https://jarvis-e2e.example"
+  },
+  {
+   "path": "/v1/speech/transcribe",
+   "origin": "https://jarvis-e2e.example"
+  },
+  {
+   "path": "/v1/speech/transcribe",
+   "origin": null
+  },
+  {
+   "path": "/v1/chat/completions",
+   "origin": null
+  },
+  {
+   "path": "/v1/speech/synthesize",
+   "origin": null
+  },
+  {
+   "path": "/v1/speech/transcribe",
+   "origin": null
+  },
+  {
+   "path": "/v1/chat/completions",
+   "origin": null
+  },
+  {
+   "path": "/v1/speech/synthesize",
+   "origin": null
+  },
+  {
+   "path": "/v1/rightware/documents/delete",
+   "origin": null
+  }
+ ],
+ "started": "2026-12-03T09:54:22.110Z",
+ "finished": "2026-12-03T10:00:47.951Z",
+ "pass": 21,
+ "total": 24
+}

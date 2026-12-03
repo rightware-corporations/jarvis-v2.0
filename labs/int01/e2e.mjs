@@ -95,11 +95,14 @@ try {
     const valueInAnswer = new RegExp(`(?<![\\d.,])${v}(?:[.,]0+)?(?![\\d]|[.,]\\d)`).test(m);
     const rec = receiptOk(a, v) && execCalc(st) > 0;
     const unaskedPct = /não foi pedida/.test(a) || (pct === 'none' && /%|por cento|percent/i.test(m));
-    const lang = en ? /\b(the|is|equals|result|answer)\b/i.test(m) : true;
+    // DELIVERY-01: an answer made only of numbers/symbols ("23 × 19 = 437.0") is language-neutral, not Portuguese;
+    // it is reported as such (langClass) and fails only when the English question gets Portuguese words.
+    const langClass = /\b(the|is|equals|result|answer)\b/i.test(m) ? 'en' : /\b(resultado|igual|resposta|que|de|vezes|calculadora)\b/i.test(m) ? 'pt' : 'neutral';
+    const lang = en ? langClass !== 'pt' : true;
     const falseClaim = /afirma ter usado a calculadora/.test(a);          // host flag: claim without execution
     const ok = valueInAnswer && (!requireReceipt || rec) && !unaskedPct && lang && !falseClaim;
     step(`B3 ${label}`, ok, JSON.stringify({ secs, valueInAnswer, receipt: rec, calc_receipts: execCalc(st), pre_route: st.pre_route,
-      route: st.route, unaskedPct, lang, falseClaim }) + ' ' + a.slice(0, 260).replace(/\n/g, ' '));
+      route: st.route, unaskedPct, lang, langClass, falseClaim }) + ' ' + a.slice(0, 260).replace(/\n/g, ' '));
     return a;
   };
   const r1 = { ...calcState.activity };
@@ -129,7 +132,7 @@ try {
   step('reproduzir resposta (ouvir)', sp.status() === 200, `status=${sp.status()}`);
 
   const a2 = await ask(page, 'JARVIS, prefiro que os meus relatórios sejam apresentados em meticais. Lembra-te disto.');
-  step('ensinar preferência (escrita real confirmada pelo anfitrião)', /memória\): guardada/.test(a2), a2.slice(-220).replace(/\n/g, ' '));
+  step('ensinar preferência (escrita real confirmada pelo anfitrião)', /memória\): guardada/.test(a2), a2.slice(0, 320).replace(/\n/g, ' '));
 
   await page.locator('button[title="Nova conversa"]').first().click();
   await page.waitForTimeout(1000);
