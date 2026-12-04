@@ -51,3 +51,34 @@ class ProjectTests(unittest.TestCase):
         out = cp.authorize_and_run(code)
         self.assertFalse(out.verified)
         self.assertEqual(out.receipt_events[0][1:], ("project_test", "REFUSED"))
+
+    def test_gui_scope_and_actual_task_api(self):
+        import tempfile
+        from pathlib import Path
+        from rightware.gui.server import build_app
+
+        async def inner(scope, receive, send):
+            raise AssertionError("not called")
+
+        mission = ProjectMission("fake", engine_factory=lambda: FakeModel([
+            lambda _: call("project_inspect"), lambda _: call("project_test"),
+            lambda _: {"content": "Estudo concluído."}]))
+        with tempfile.TemporaryDirectory() as tmp:
+            kwargs = dict(port=8000, models=["fake"], runtime=Path(tmp), inner=inner,
+                          adapter_factory=lambda _: Text(), missions=(mission,))
+            for owners, origin in [({}, None), ({"x": "lab:x", "y": "lab:y"}, None),
+                                   ({"x": "real:x"}, None), ({"x": "lab:x"}, "https://example.com")]:
+                with self.subTest(owners=owners, origin=origin), self.assertRaises(ValueError):
+                    build_app(**kwargs, owners=owners, public_origin=origin)
+            _, bridge = build_app(**kwargs, owners={"operador": "lab:operador"})
+            try:
+                self.assertIn(CAPABILITY, [c["id"] for c in bridge.capabilities() if c.get("mission")])
+                status, data = bridge.task_api("request", {"capability": CAPABILITY})
+                self.assertEqual(status, 200)
+                self.assertEqual(data["state"], "AUTORIZACAO_NECESSARIA")
+                self.assertFalse(bridge.control.running)
+                out = bridge.control.authorize_and_run(data["code"])
+                self.assertTrue(out.verified, out)
+                self.assertIn("PROJECT_TESTS_OK", bridge.outcome_dict(out)["changes"][1])
+            finally:
+                bridge.control.close()
