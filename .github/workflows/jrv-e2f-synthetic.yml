@@ -7,6 +7,9 @@ on:
       - rightware/control_plane.py
       - rightware/scheduling.py
       - rightware/gui/delivery.py
+      - rightware/gui/research_window.py
+      - rightware/agent/web.py
+      - tests/test_delivery_research_window.py
       - labs/presentation/serve.py
       - tests/test_delivery_task_launcher.py
       - tests/test_reuse01_e2f_scheduling.py
@@ -31,4 +34,4 @@ jobs:
           PYTHONPATH: vendor/openjarvis/src
         run: |
           python3 -c 'from rightware.scheduling import ScheduledControlPlane'
-          python3 -m unittest tests.test_reuse01_e2f_scheduling.SchedulingBoundary tests.test_delivery_task_launcher -v
+          python3 -m unittest tests.test_reuse01_e2f_scheduling.SchedulingBoundary tests.test_delivery_task_launcher tests.test_delivery_research_window -v
