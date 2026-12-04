@@ -6,6 +6,9 @@ on:
     paths:
       - rightware/control_plane.py
       - rightware/project_mission.py
+      - rightware/archive_mission.py
+      - rightware/fixture_mission.py
+      - tests/test_delivery_archive_mission.py
       - rightware/gui/server.py
       - tests/test_delivery_project_mission.py
       - rightware/scheduling.py
@@ -39,7 +42,7 @@ jobs:
           PYTHONPATH: vendor/openjarvis/src
         run: |
           python3 -c 'from rightware.scheduling import ScheduledControlPlane'
-          python3 -m unittest tests.test_reuse01_e2f_scheduling.SchedulingBoundary tests.test_delivery_task_launcher tests.test_delivery_research_window tests.test_delivery_project_mission -v
+          python3 -m unittest tests.test_reuse01_e2f_scheduling.SchedulingBoundary tests.test_delivery_task_launcher tests.test_delivery_research_window tests.test_delivery_project_mission tests.test_delivery_archive_mission -v
       - name: Require project test import and execution
         env:
           PYTHONPATH: vendor/openjarvis/src
