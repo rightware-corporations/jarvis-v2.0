@@ -112,6 +112,7 @@ if __name__ == "__main__":
     a.add_argument("--storage", choices=("sqlite", "postgres"), default="sqlite", help="DB01: explicit storage selection; never fall back")
     a.add_argument("--state-dir", help="LIVE02: existing private persistent directory outside checkout; missing/corrupt stores refuse startup")
     a.add_argument("--voz", action="store_true")
+    a.add_argument("--browser-ensaio", action="store_true", help="Chromium supervisionado, formulário sintético sem rede")
     a.add_argument("--projeto-ensaio", action="store_true", help="Estudo supervisionado de projecto Python sintético")
     a.add_argument("--tarefa-ensaio", action="store_true",
                    help="Activa a comparação supervisionada de ficheiros SINTÉTICOS P1 (um operador apenas)")
@@ -133,9 +134,9 @@ if __name__ == "__main__":
                                              minutes=x.janela_minutos, owners=x.donos, static_owner=x.memoria_dono)
         except ValueError as exc:
             a.error(str(exc))
-        if x.public_origin or x.tarefa_ensaio or x.projeto_ensaio or x.storage != "sqlite":
+        if x.public_origin or x.tarefa_ensaio or x.projeto_ensaio or x.browser_ensaio or x.storage != "sqlite":
             a.error("Pesquisa pública nesta fase: apenas loopback, SQLite sintético, sem tarefas com efeitos")
-    if x.tarefa_ensaio or x.projeto_ensaio:
+    if x.tarefa_ensaio or x.projeto_ensaio or x.browser_ensaio:
         from rightware.gui.delivery import validate_trial_scope
         try:
             validate_trial_scope(x.donos, x.memoria_dono, x.public_origin)
@@ -290,7 +291,10 @@ if __name__ == "__main__":
     missions = ()
     if x.projeto_ensaio:
         from rightware.project_mission import ProjectMission
-        missions = (ProjectMission(x.model),)
+        missions += (ProjectMission(x.model),)
+    if x.browser_ensaio:
+        from rightware.browser_mission import BrowserMission
+        missions += (BrowserMission(x.model),)
     app, bridge = build_app(port=x.port, models=[x.model], deadline=240.0, adapter_factory=lambda m: adapter,
                             trial=x.tarefa_ensaio, missions=missions,
                             public_origin=x.public_origin, public_minutes=x.public_minutes, voice=x.voz,
