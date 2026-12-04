@@ -184,7 +184,7 @@ class ControlPlane:
 
     def __init__(self, entry_text_facade: TextFacade, *, enable_trial_compare: bool = False,
                  session_factory_builder: Callable | None = None, model: str = "qwen3.5:2b", clock=time.monotonic,
-                 goose=None):
+                 goose=None, missions=()):
         if not isinstance(entry_text_facade, TextFacade):
             raise TypeError("expected a RIGHTWARE text facade")
         self.facade, self.model, self._clock = entry_text_facade, model, clock
@@ -203,6 +203,12 @@ class ControlPlane:
         if goose is not None:
             self._executors[goose.capability] = goose.run
             self._descriptions[goose.capability] = goose.description
+        self._missions = {m.capability: m for m in missions}
+        for name, mission in self._missions.items():
+            if name in self._executors:
+                raise ValueError("duplicate mission capability")
+            self._executors[name] = mission.run
+            self._descriptions[name] = mission.description
         self.capabilities = tuple(self._executors)
         self._pending: dict | None = None
         self._lock = threading.Lock()
@@ -321,6 +327,9 @@ class ControlPlane:
         if self._goose is not None and self._active == self._goose.capability:
             self._cancelled.set()
             return self._goose.cancel()
+        if self._active in self._missions:
+            self._cancelled.set()
+            return self._missions[self._active].cancel()
         return False
 
     def close(self) -> None:
