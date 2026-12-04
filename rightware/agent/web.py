@@ -278,8 +278,10 @@ class HttpxFetcher:
 
     def __init__(self, resolver: Callable[[str], list[str]] = _resolve, transport=None,
                  peer_check: Callable[[object], bool] | None = None,
-                 ssrf: Callable[[str], str | None] = upstream_ssrf):
+                 ssrf: Callable[[str], str | None] = upstream_ssrf, *,
+                 url_guard: Callable[[str], None] | None = None):
         self.resolver, self.transport, self.ssrf = resolver, transport, ssrf
+        self.url_guard = url_guard
         self.peer_check = peer_check or self._peer_is_global
         self.backend = None
 
@@ -310,6 +312,8 @@ class HttpxFetcher:
         import httpx
 
         def scoped(target: str) -> str:
+            if self.url_guard is not None:
+                self.url_guard(target)
             if host_allowed is not None:
                 host = (urlsplit(target).hostname or "").rstrip(".").lower()
                 if not host or not host_allowed(host):
