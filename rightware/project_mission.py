@@ -57,6 +57,8 @@ class ProjectMission:
             reader = FileReadTool(allowed_dirs=[tmp])
 
             def inspect(_):
+                if cancelled.is_set():
+                    return ToolOutcome("project_inspect", "CANCELLED", "Tarefa cancelada.", {})
                 rows = []
                 for name, expected in FILES.items():
                     read = reader.execute(path=name)
