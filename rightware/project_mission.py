@@ -26,6 +26,17 @@ DEFS = {name: ToolDef(name, desc, {}, (), "project-study", False, 1) for name, d
 )}
 
 
+def verified_reports(receipts, results):
+    good = {}
+    for receipt in receipts:
+        report = results.get(receipt.tool)
+        if (report is not None and receipt.authorized and receipt.executed and receipt.binding == "BOUND"
+                and not receipt.late and receipt.audit == "OK" and receipt.status == "OK"
+                and dict(receipt.file_evidence or ()).get("file_sha256") == hashlib.sha256(report.encode()).hexdigest()):
+            good[receipt.tool] = receipt.sequence
+    return good
+
+
 class ProjectMission:
     capability = CAPABILITY
     description = ("Estudar projecto Python SINTÉTICO: ler estrutura e código, identificar funções e executar "
@@ -106,13 +117,7 @@ class ProjectMission:
             finally:
                 with self._lock:
                     self._agent = None
-        good = {}
-        for receipt in receipts:
-            report = results.get(receipt.tool)
-            if (report is not None and receipt.authorized and receipt.executed and receipt.binding == "BOUND"
-                    and not receipt.late and receipt.audit == "OK" and receipt.status == "OK"
-                    and dict(receipt.file_evidence or ()).get("file_sha256") == hashlib.sha256(report.encode()).hexdigest()):
-                good[receipt.tool] = receipt.sequence
+        good = verified_reports(receipts, results)
         verified = set(good) == set(DEFS) and not cancelled.is_set() and reply.halted is None
         state = (State.TAREFA_CANCELADA if cancelled.is_set() else State.RESULTADO_VERIFICADO if verified
                  else State.EXECUCAO_PARCIAL if good else State.RESULTADO_DESCONHECIDO)
