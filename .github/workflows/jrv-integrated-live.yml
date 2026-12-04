@@ -79,6 +79,12 @@ jobs:
           HF_HUB_CACHE: ${{ github.workspace }}/.runtime/voice/whisper
         run: |
           .runtime/gui/venv/bin/python -m labs.reuse01.full_delivery_live
+      - name: Actual integrated HTTP product
+        env:
+          HF_HUB_OFFLINE: '1'
+          HF_HUB_CACHE: ${{ github.workspace }}/.runtime/voice/whisper
+        run: |
+          .runtime/gui/venv/bin/python -m labs.reuse01.full_delivery_http "$RUNNER_TEMP/jarvis-state"
       - name: Stop local runtime
         if: always()
         run: |
