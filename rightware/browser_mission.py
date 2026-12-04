@@ -5,13 +5,10 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import json
 import threading
-import time
 
-from rightware.agent.policy import ToolDef, Budgets
-from rightware.control_plane import State, TaskOutcome, model_text_only
-from rightware.project_mission import verified_reports
+from rightware.agent.policy import ToolDef
+from rightware.fixture_mission import SingleFixtureMission
 
 CAPABILITY = "browser-ensaio"
 TOOL = "browser_fixture"
@@ -52,62 +49,11 @@ def browser_fixture():
             B._session.close()
 
 
-class BrowserMission:
+class BrowserMission(SingleFixtureMission):
     capability = CAPABILITY
     description = "Chromium: preencher, clicar, extrair e verificar screenshot num formulário SINTÉTICO sem rede."
-
-    def __init__(self, model="qwen3.5:2b", *, engine_factory=None):
-        self.model, self.engine_factory = model, engine_factory
-        self._agent = None
-        self._lock = threading.Lock()
-
-    def cancel(self):
-        with self._lock:
-            if self._agent is None:
-                return False
-            self._agent.cancel()
-            return True
-
-    def run(self, cancelled, on_start=None):
-        from rightware.agent.session import AgentSession, ToolOutcome
-        started = time.monotonic()
-        reports = {}
-
-        def invoke(_):
-            if cancelled.is_set():
-                return ToolOutcome(TOOL, "CANCELLED", "Cancelado.", {})
-            report = json.dumps(browser_fixture(), sort_keys=True)
-            reports[TOOL] = report
-            return ToolOutcome(TOOL, "OK", report, {"file_id": "browser-report",
-                               "file_sha256": hashlib.sha256(report.encode()).hexdigest()})
-
-        if self.engine_factory is None:
-            from openjarvis.engine.ollama import OllamaEngine
-            engine = OllamaEngine(host="http://127.0.0.1:11434", timeout=120)
-        else:
-            engine = self.engine_factory()
-        agent = AgentSession(engine, self.model, allow={"browser-fixture"}, confirm=lambda _: None,
-                             extra_tools={TOOL: (DEF, invoke)}, receipts=True,
-                             budgets=Budgets(max_calls=2, deadline_seconds=120), max_turns=3)
-        with self._lock:
-            self._agent = agent
-        try:
-            if on_start:
-                on_start()
-            if cancelled.is_set():
-                agent.cancel()
-            reply = agent.run("Executa browser_fixture e apresenta o resultado real do formulário sintético.")
-            receipts = agent.receipts
-        finally:
-            with self._lock:
-                self._agent = None
-        good = verified_reports(receipts, reports)
-        verified = TOOL in good and not cancelled.is_set() and reply.halted is None
-        state = (State.TAREFA_CANCELADA if cancelled.is_set() else State.RESULTADO_VERIFICADO if verified
-                 else State.RESULTADO_DESCONHECIDO)
-        return TaskOutcome(state, CAPABILITY, "BROWSER_VERIFIED" if verified else "BROWSER_INCOMPLETE", verified,
-                           (reports[TOOL],) if verified else None,
-                           ((TOOL, "VERIFIED" if TOOL in good else "UNKNOWN", good.get(TOOL)),),
-                           len(receipts), tuple((q.sequence, q.tool, q.status) for q in receipts),
-                           "CANCELLED" if cancelled.is_set() else "NONE", "NONE",
-                           model_text_only(reply.text), round(time.monotonic() - started, 2))
+    definition = DEF
+    fixture = staticmethod(browser_fixture)
+    instruction = "Executa browser_fixture e apresenta o resultado real do formulário sintético."
+    verified_state = "BROWSER_VERIFIED"
+    incomplete_state = "BROWSER_INCOMPLETE"
