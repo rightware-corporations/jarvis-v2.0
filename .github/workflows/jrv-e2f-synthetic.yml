@@ -5,6 +5,9 @@ on:
       - integration/jrv-b6-private-access-20261123
     paths:
       - rightware/control_plane.py
+      - rightware/project_mission.py
+      - rightware/gui/server.py
+      - tests/test_delivery_project_mission.py
       - rightware/scheduling.py
       - rightware/gui/delivery.py
       - rightware/gui/research_window.py
@@ -29,9 +32,17 @@ jobs:
         run: |
           test "$(git -C vendor/openjarvis rev-parse HEAD)" = f21d902f4d3bd7f0f3f138f1a4613019a394b549
           python3 --version
+      - name: Project mission dependency imports
+        run: python3 -m pip install httpx
       - name: Synthetic ControlPlane and Scheduler boundary (no inference)
         env:
           PYTHONPATH: vendor/openjarvis/src
         run: |
           python3 -c 'from rightware.scheduling import ScheduledControlPlane'
-          python3 -m unittest tests.test_reuse01_e2f_scheduling.SchedulingBoundary tests.test_delivery_task_launcher tests.test_delivery_research_window -v
+          python3 -m unittest tests.test_reuse01_e2f_scheduling.SchedulingBoundary tests.test_delivery_task_launcher tests.test_delivery_research_window tests.test_delivery_project_mission -v
+      - name: Require project test import and execution
+        env:
+          PYTHONPATH: vendor/openjarvis/src
+        run: |
+          python3 -c 'from tests.test_delivery_project_mission import ProjectTests'
+          python3 -m unittest tests.test_delivery_project_mission.ProjectTests -v
