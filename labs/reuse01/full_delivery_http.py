@@ -3,6 +3,8 @@ import json
 import os
 from pathlib import Path
 import signal
+import re
+import tempfile
 import subprocess
 import sys
 import time
@@ -14,7 +16,7 @@ def main():
     origin = "http://127.0.0.1:8000"
     link = Path(".runtime/gui/session-url")
     link.unlink(missing_ok=True)
-    with open(os.devnull, "wb") as quiet:
+    with tempfile.TemporaryFile(mode="w+b") as quiet:
         proc = subprocess.Popen([sys.executable, "-m", "rightware.gui.integrated",
                                  "start", "--state-dir", str(state)],
                                 stdout=quiet, stderr=quiet, start_new_session=True)
@@ -23,7 +25,15 @@ def main():
                 deadline = time.monotonic() + 180
                 while time.monotonic() < deadline:
                     if proc.poll() is not None:
-                        raise RuntimeError("integrated launcher exited before readiness")
+                        quiet.seek(0)
+                        diagnostic = quiet.read().decode("utf-8", "replace")
+                        # Emit only recognized exception types and source locations; never URLs or token values.
+                        for line in diagnostic.splitlines():
+                            if re.match(r"^\s*File ", line):
+                                print(line.split(", in ")[0], flush=True)
+                            elif re.match(r"^[A-Za-z_][A-Za-z0-9_.]*(Error|Exception):", line):
+                                print(line.split(":", 1)[0], flush=True)
+                        raise RuntimeError(f"integrated launcher exited before readiness: {proc.returncode}")
                     try:
                         if link.is_file() and client.get("/health", timeout=2).status_code == 401:
                             break
