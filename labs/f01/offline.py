@@ -12,7 +12,12 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def replay_source(store: Path = ROOT / ".runtime/op01-fx") -> Source:
     docs = {}
-    for line in (store / "requests.jsonl").read_text(encoding="utf-8").splitlines():
+    try:
+        lines = (store / "requests.jsonl").read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        # Fresh offline installation: no collected documents, never invent a quote.
+        return Source(lambda url: None, "OFFLINE — nenhum documento recolhido disponível")
+    for line in lines:
         r = json.loads(line)
         if r.get("status") == 200 and r.get("sha256") and (store / f"{r['sha256']}.bin").is_file():
             docs[r["url"]] = (store / f"{r['sha256']}.bin", r.get("content_type", ""), r["utc"])
