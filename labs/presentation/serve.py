@@ -99,6 +99,7 @@ if __name__ == "__main__":
     m = a.add_mutually_exclusive_group(required=True)
     m.add_argument("--offline", action="store_true")
     m.add_argument("--proxy", action="store_true")
+    m.add_argument("--pesquisa-publica", action="store_true", help="Pesquisa HTTPS pública directa, ensaio sintético autorizado; câmbio em replay")
     a.add_argument("--autorizacao", default="")
     a.add_argument("--janela-inicio", type=float)
     a.add_argument("--janela-minutos", type=float, default=60.0)   # authorised window length (operator decision)
@@ -123,6 +124,16 @@ if __name__ == "__main__":
     a.add_argument("--documentos-ficheiro", default=None, help="SQLite dos documentos (por omissão .runtime/knowledge/…)")
     a.add_argument("--memoria-ficheiro", default=None, help="SQLite (por omissão .runtime/memory/jarvis-memory.sqlite3)")
     x = a.parse_args()
+    research_window = None
+    if x.pesquisa_publica:
+        from rightware.gui.research_window import ResearchWindow
+        try:
+            research_window = ResearchWindow(authorization=x.autorizacao, started=x.janela_inicio,
+                                             minutes=x.janela_minutos, owners=x.donos, static_owner=x.memoria_dono)
+        except ValueError as exc:
+            a.error(str(exc))
+        if x.public_origin or x.tarefa_ensaio or x.storage != "sqlite":
+            a.error("Pesquisa pública nesta fase: apenas loopback, SQLite sintético, sem tarefas com efeitos")
     if x.tarefa_ensaio:
         from rightware.gui.delivery import validate_trial_scope
         try:
@@ -206,15 +217,21 @@ if __name__ == "__main__":
             r = rt(args.get("query", ""), args.get("language", "pt"))
             return ToolOutcome("web_research", "OK" if r["status"] == "OK" else "FAILED",
                                json.dumps(r, ensure_ascii=False), {"status": r["status"]})
-        return ({"get_exchange_rate": (FX_DEF, run_fx), "web_research": (R_DEF, run_r),
-                 "calculator": (C_DEF, run_calculator)},
-                lambda: fx.records + rt.records)
+        available = {"get_exchange_rate": (FX_DEF, run_fx), "calculator": (C_DEF, run_calculator)}
+        if research_window is None:
+            available["web_research"] = (R_DEF, run_r)
+        return available, lambda: fx.records + rt.records
 
     tool_list = ("calculadora exacta (calculator) para qualquer conta",
                  "cotações oficiais com data e fonte (get_exchange_rate: Banco de Moçambique — metical e "
                  "ouro XAU/USD; BCE — EUR/USD, GBP/USD)", "pesquisa geral numa enciclopédia autorizada "
                  "(web_research)")
+    if research_window is not None:
+        tool_list = tool_list[:2] + ("pesquisa geral HTTPS (web_search, web_read, doc_read); câmbio em replay, não dados actuais",)
+        label = "PESQUISA PÚBLICA AUTORIZADA (câmbio em replay)"
     unavailable = RuntimeFacts.__dataclass_fields__["unavailable"].default
+    if x.voz:
+        unavailable = tuple(u for u in unavailable if u != "voz")
     if x.memoria_dono or x.donos:
         tool_list += ("memória pessoal permanente (memory_save, memory_update, memory_forget, memory_list) — só "
                       "quando o utilizador pedir para lembrar, corrigir ou esquecer",)
@@ -226,7 +243,7 @@ if __name__ == "__main__":
     from rightware.assistant_tools import ModelRouter, shared_num_ctx
     from rightware.text_adapter import LocalSimpleTextAdapter
     persona = system_prompt(facts)
-    router = ModelRouter(x.model, "cotações (câmbio, ouro), pesquisa geral, calculadora")
+    router = ModelRouter(x.model, "cotações em replay quando offline, pesquisa geral, calculadora")
     direct = LocalSimpleTextAdapter(x.model, timeout_seconds=240, max_tokens=768, system_prompt=persona,
                                     num_ctx=shared_num_ctx())    # same runner as router + tools (no reloads)
     annotate.clean = strip_imitated
@@ -262,7 +279,9 @@ if __name__ == "__main__":
         else:
             doc_store = KnowledgeStore(x.documentos_ficheiro) if x.documentos_ficheiro else KnowledgeStore()
         documents = DocumentLibrary(doc_store, memory.owner_provider)
-    adapter = ToolChatAdapter(x.model, sites=(), persona=persona, allow=("fx", "research", "calc"),
+    adapter = ToolChatAdapter(x.model, sites=(), persona=persona,
+                              allow=("fx", "websearch", "calc") if research_window else ("fx", "research", "calc"),
+                              research_factory=research_window.toolkit if research_window else None,
                               extra_tools_factory=tools, post_check=annotate, timeout_seconds=240,
                               browser_fetcher=fetcher, router=router, direct=direct, memory=memory,
                               documents=documents,
