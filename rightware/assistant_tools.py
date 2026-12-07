@@ -108,6 +108,7 @@ class ModelRouter:
         import json as _json
         import urllib.request
         body = _json.dumps({"model": self.model, "stream": False, "format": "json", "think": False,
+                            "keep_alive": "15m",
                             "messages": [{"role": "system", "content": self.system}, {"role": "user", "content": user}],
                             "options": {"temperature": 0, "num_predict": 20, "num_ctx": shared_num_ctx()}}).encode()
         req = urllib.request.Request("http://127.0.0.1:11434/api/chat", data=body,
