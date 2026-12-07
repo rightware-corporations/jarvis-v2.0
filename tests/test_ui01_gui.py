@@ -435,6 +435,16 @@ class RuntimeAndConfig(unittest.TestCase):
         for f in (ROOT / "rightware/gui").glob("*.py"):
             self.assertNotRegex(f.read_text(), r"^\s*(from|import)\s+labs\b", f.name)
 
+    def test_all_supervised_controller_modes_refuse_external_origin(self):
+        from rightware.gui import server as S
+        for kwargs in ({"trial": True}, {"goose": FakeMission()},
+                       {"session_factory_builder": lambda *a: None},
+                       {"missions": (FakeMission(),)}):
+            with self.subTest(mode=tuple(kwargs)):
+                with self.assertRaisesRegex(ValueError, "loopback-only"):
+                    S.build_app(port=PORT, models=["qwen3.5:2b"],
+                                public_origin="https://example.invalid", **kwargs)
+
     def test_build_app_wires_policy_bridge_and_control_plane(self):
         from rightware.gui import server as S
         app, bridge = S.build_app(port=PORT, models=["qwen3.5:2b"], goose=FakeMission(), runtime=Path(tempfile.mkdtemp()),
