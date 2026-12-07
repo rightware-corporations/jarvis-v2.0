@@ -258,6 +258,14 @@ class Bridge(unittest.TestCase):
         self.assertIn(rid, audit)
         self.assertNotIn("Olá", audit)                        # no conversation text in the audit
 
+    def test_configured_memory_is_not_claimed_as_verified_persistence(self):
+        b = self.make()
+        self.assertEqual(b.memory_label(), "sem memória persistente")
+        self.assertEqual(next(c for c in b.capabilities() if c["id"] == "memoria")["status"], "NAO_INTEGRADA")
+        b.memory = object()  # configuration marker only, not a real store
+        self.assertIn("utilização nesta resposta não confirmada", b.memory_label())
+        self.assertEqual(next(c for c in b.capabilities() if c["id"] == "memoria")["status"], "PARCIAL")
+
     def test_tools_are_refused_and_requests_validated(self):
         self.make()
         for extra in ({"tools": [{"type": "function"}]}, {"functions": [{}]}, {"tool_choice": "auto"}):
