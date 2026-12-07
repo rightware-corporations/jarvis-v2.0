@@ -419,6 +419,32 @@ class SupervisedTasks(unittest.TestCase):
         self.wait_done()
         self.assertIn("Resultado verificado por evidência", say("session-a", "/estado"))
 
+    def test_http_task_scope_rejects_invalid_claim_and_cross_session_access(self):
+        def request(session, action, payload=None):
+            async def scoped(scope, receive, send):
+                if session is not None:
+                    scope["rightware.session"] = session
+                await self.bridge(scope, receive, send)
+            path = "/v1/rightware/state" if action == "state" else "/v1/rightware/tasks/" + action
+            status, data, _, _ = run(call(scoped, "GET" if action == "state" else "POST",
+                                          path, body=json.dumps(payload or {}).encode()))
+            return status, json.loads(data)
+        self.assertEqual(request("session-b", "request", {"capability": "invalid"})[0], 400)
+        self.assertIsNone(self.bridge._task_scope)
+        self.assertEqual(request(None, "request", {"capability": "missao-sintetica"})[0], 403)
+        status, pending = request("session-a", "request", {"capability": "missao-sintetica"})
+        self.assertEqual(status, 200)
+        code = pending["code"]
+        self.assertIsNotNone(request("session-a", "state")[1]["pending"])
+        other = request("session-b", "state")[1]
+        self.assertIsNone(other["pending"])
+        self.assertIsNone(other["last"])
+        self.assertFalse(other["task"]["running"])
+        self.assertEqual(request("session-b", "authorize", {"code": code})[0], 403)
+        self.assertEqual(request("session-b", "cancel")[0], 403)
+        self.assertEqual(self.mission.started, 0)
+        self.assertIsNotNone(request("session-a", "state")[1]["pending"])
+
     def test_expired_code_is_refused(self):
         now = [1000.0]
         self.cp._clock = lambda: now[0]
