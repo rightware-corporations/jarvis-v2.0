@@ -91,6 +91,15 @@ class Receipts(unittest.TestCase):
         rec = [x for x in a._last["receipts"] if x["tool"] == "calculator"]
         self.assertEqual(rec, [{"seq": 1, "tool": "calculator", "status": "OK", "executed": True, "binding": "BOUND"}])
 
+    def test_explicit_numeric_only_turn_gets_first_pass_calculator_instruction(self):
+        engine = Scripted([call("calculator", {"expression": "17*19"}), say("323.")])
+        a = ToolChatAdapter("fake", sites=(), persona="P", allow=("calc",),
+                            extra_tools_factory=calculator_tools, engine_factory=lambda: engine)
+        out = a.reply("Quanto e 17 vezes 19? Responde com o resultado numerico.", ())
+        self.assertIn("Responde apenas com o resultado numérico.", str(engine.seen[0]))
+        self.assertFalse(a._last["calc_retry"])
+        self.assertIn("`17*19` = 323.0", out)
+
     def test_complex_expression_uses_the_pinned_tool_result(self):
         a = self.adapter([call("calculator", {"expression": "(50000-35000)/50000*100 + sqrt(144)"}),
                           say("O resultado é 42.")])
