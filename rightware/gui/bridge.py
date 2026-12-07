@@ -37,7 +37,7 @@ KEEPALIVE_SECONDS = 10.0
 TOOL_KEYS = ("tools", "functions", "tool_choice", "function_call")
 ANALYTICS_OFF = {"enabled": False, "anon_id": "", "host": "", "key": "", "choice_recorded": True}
 MODEL_FOOTER = "_JARVIS · resposta do modelo local `{model}` — **NÃO verificada** · {tools} · " \
-               "sem memória persistente_"
+               "{memory}_"
 
 
 CONV_RE = re.compile(r"[A-Za-z0-9_-]{8,64}")
@@ -359,10 +359,12 @@ class ChatBridge:
             self._abort_adapter(entry)                      # never leave an orphan generation holding the model
         state = classify(result)
         if state == "RESPOSTA_DO_MODELO":
-            out = result.text.strip() + "\n\n---\n" + MODEL_FOOTER.format(model=model, tools=self.tools_label(model))
+            out = result.text.strip() + "\n\n---\n" + MODEL_FOOTER.format(model=model, tools=self.tools_label(model),
+                                         memory=self.memory_label())
         elif state == "PLANO_SEM_EXECUCAO":
             out = (f"**[{STATES[state]}]**\n\n" + result.text.strip() + "\n\n---\n"
-                   + MODEL_FOOTER.format(model=model, tools=self.tools_label(model)))
+                   + MODEL_FOOTER.format(model=model, tools=self.tools_label(model),
+                                         memory=self.memory_label()))
         else:
             out = f"**[{STATES.get(state, state)}]**\n\n{result.text}"
             if result.diagnostics:
@@ -459,6 +461,9 @@ class ChatBridge:
             if i == "voz" and getattr(self, "voice", False):     # VOICE opt-in: real, local, not yet field-validated
                 st, why = "PARCIAL", ("Ouvir (Whisper base) e falar (Kokoro, voz pt) localmente, na mesma conversa; "
                                       "não validado no hardware do Issa.")
+            if i == "memoria" and getattr(self, "memory", None) is not None:
+                st, why = "PARCIAL", ("Armazenamento e rotas configurados; utilização depende do dono "
+                                      "autenticado e consentimento; persistência real por validar.")
             caps.append({"id": i, "label": label, "status": st, "reason": why})
         return caps
 
@@ -512,6 +517,11 @@ class ChatBridge:
         return {"display_name": p.get("display_name"), "voice_status": p.get("voice_status"),
                 "voice": bool(getattr(self, "voice", False)), "voice_preloaded": bool(PRELOAD.get("ok")),
                 "voice_preload_s": PRELOAD.get("seconds")}
+
+    def memory_label(self) -> str:
+        if getattr(self, "memory", None) is None:
+            return "sem memória persistente"
+        return "memória persistente configurada; utilização nesta resposta não confirmada"
 
     def tools_label(self, model: str) -> str:
         """OP01: the footer states the REAL tool configuration of this model's adapter."""
