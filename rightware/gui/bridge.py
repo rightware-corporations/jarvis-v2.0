@@ -117,7 +117,7 @@ class ChatBridge:
         entry = control.entry if control is not None else entries[default_model]
         self._console = self.console_cls(entry, default_model, io.StringIO(), control)
         self._console_lock = threading.Lock()
-        self._sessions: OrderedDict[str, tuple[str, str]] = OrderedDict()   # key → (model, facade session id)
+        self._sessions: OrderedDict[tuple, tuple[str, str]] = OrderedDict()   # key → (model, facade session id)
         self._sessions_lock = threading.Lock()
         self.max_sessions = max_sessions
         self.task_out: io.StringIO | None = None
@@ -192,14 +192,15 @@ class ChatBridge:
         rid = "rw-" + secrets.token_hex(8)
         conv = dict((bytes(k).lower(), bytes(v)) for k, v in scope.get("headers") or []).get(b"x-rightware-conversation")
         conv = conv.decode("ascii", "replace") if conv else None
-        conv_key = (scope.get("rightware.session") or "-", conv) if conv and CONV_RE.fullmatch(conv) else None
+        auth_session = scope.get("rightware.session")
+        conv_key = (auth_session or "-", conv) if conv and CONV_RE.fullmatch(conv) else None
         t0 = time.monotonic()
         if stream:
             await send({"type": "http.response.start", "status": 200,
                         "headers": [(b"content-type", b"text/event-stream; charset=utf-8"),
                                     (b"x-rightware-request-id", rid.encode()), *SECURITY_HEADERS]})
             await self._event(send, "inference_start", {"id": rid})
-        task = asyncio.ensure_future(asyncio.to_thread(self.respond, model, turns, rid, conv_key))
+        task = asyncio.ensure_future(asyncio.to_thread(self.respond, model, turns, rid, conv_key, auth_session))
         disconnect = asyncio.ensure_future(receive())       # completes only when the client goes away (R-4)
         gone = False
         while True:
@@ -269,7 +270,7 @@ class ChatBridge:
             return None
 
     def respond(self, model: str, turns: list[tuple[str, str]], rid: str = "",
-                conv_key: tuple | None = None) -> tuple[str, str, dict]:
+                conv_key: tuple | None = None, auth_session: str | None = None) -> tuple[str, str, dict]:
         """(kind, markdown, audit meta). Never raises: internal errors are shown as failures. Every reply ends
         with the request id, which also appears in the audit log (GUI ↔ server correlation)."""
         text = turns[-1][1].strip()
@@ -280,14 +281,14 @@ class ChatBridge:
             if model not in self.entries:
                 return "REFUSED", ("**[Modelo não permitido]**\n\nO modelo pedido não está na lista configurada "
                                    "pelo anfitrião: " + ", ".join(f"`{m}`" for m in self.entries) + ".\n" + tag), {}
-            return self.chat(model, turns, tag, rid, conv_key)
+            return self.chat(model, turns, tag, rid, conv_key, auth_session)
         except Exception as exc:                                   # never a fabricated answer
             return "ERROR", (f"**[Erro interno do JARVIS]**\n\nNada foi executado. (código: {type(exc).__name__})\n"
                              + tag), {}
 
-    def _session_for(self, model: str, prior: list[tuple[str, str]]) -> str:
+    def _session_for(self, model: str, prior: list[tuple[str, str]], auth_session: str | None = None) -> str:
         entry = self.entries[model]
-        key = transcript_key(model, prior)
+        key = (auth_session, transcript_key(model, prior))
         with self._sessions_lock:
             hit = self._sessions.pop(key, None)
             if hit is not None:
@@ -340,10 +341,10 @@ class ChatBridge:
             abort()
 
     def chat(self, model: str, turns: list[tuple[str, str]], tag: str = "", rid: str = "",
-             conv_key: tuple | None = None) -> tuple[str, str, dict]:
+             conv_key: tuple | None = None, auth_session: str | None = None) -> tuple[str, str, dict]:
         from rightware.console import STATES, classify
         entry = self.entries[model]
-        sid = self._conv_session(model, conv_key) if conv_key else self._session_for(model, turns[:-1])
+        sid = self._conv_session(model, conv_key) if conv_key else self._session_for(model, turns[:-1], auth_session)
         text = turns[-1][1]
         with self._inflight_lock:
             self._inflight[rid] = (entry, sid)
@@ -380,7 +381,7 @@ class ChatBridge:
         out = out + "\n" + tag
         if not conv_key:
             with self._sessions_lock:
-                self._sessions[transcript_key(model, [*turns, ("assistant", out)])] = (model, sid)
+                self._sessions[(auth_session, transcript_key(model, [*turns, ("assistant", out)]))] = (model, sid)
         return state, out, {"status": result.status.value, "diag": ",".join(result.diagnostics),
                             "facade_request_id": result.request_id}
 
