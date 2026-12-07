@@ -52,6 +52,15 @@ class Persona(unittest.TestCase):
         self.assertIn("não tens dados actuais", p)
         self.assertNotIn("You are OpenJarvis", p)
 
+    def test_european_portuguese_and_contextual_capabilities(self):
+        p = system_prompt(RuntimeFacts(model="qwen3.5:2b", environment="cloud"))
+        for expected in ("português europeu adequado a Moçambique",
+                         "utilizador, ficheiro, ecrã, planeamento",
+                         "sem misturar você e tu",
+                         "distingue análise de informação financeira de execução",
+                         "sem inventar capacidades"):
+            self.assertIn(expected, p)
+
     def test_facts_are_declared_not_guessed(self):
         p = system_prompt(RuntimeFacts(model="m", environment="unknown", tools=("pesquisa",), sites=("a.example",)))
         self.assertIn("não sabes", p)
