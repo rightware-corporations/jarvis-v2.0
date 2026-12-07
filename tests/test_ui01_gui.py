@@ -402,6 +402,23 @@ class SupervisedTasks(unittest.TestCase):
         self.assertEqual(self.mission.started, 1)
         self.assertEqual(self.text.seen, [])
 
+    def test_task_session_cannot_authorize_cancel_or_read_another_session(self):
+        def say(session, line):
+            return self.bridge.respond("qwen3.5:2b", [("user", line)],
+                                       auth_session=session)[1]
+        out = say("session-a", "/tarefa missao-sintetica")
+        code = re.search(r"/autorizar ([0-9A-F]{6})", out).group(1)
+        for line in ("/tarefa missao-sintetica", "/autorizar " + code,
+                     "/cancelar", "/estado"):
+            self.assertIn("Sessão de tarefa não autorizada", say("session-b", line))
+        self.assertEqual(self.mission.started, 0)
+        self.assertTrue(self.bridge._task_scope_allowed("session-a"))
+        self.assertFalse(self.bridge._task_scope_allowed("session-b", claim=True))
+        self.assertIn("Tarefa em execução", say("session-a", "/autorizar " + code))
+        self.mission.release.set()
+        self.wait_done()
+        self.assertIn("Resultado verificado por evidência", say("session-a", "/estado"))
+
     def test_expired_code_is_refused(self):
         now = [1000.0]
         self.cp._clock = lambda: now[0]
