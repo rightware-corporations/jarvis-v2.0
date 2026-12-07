@@ -58,8 +58,22 @@ def main():
                     "messages": [{"role": "user", "content": "Quanto e 17 vezes 19? Responde com o resultado numerico."}]})
                 assert response.status_code == 200
                 answer = response.json()["choices"][0]["message"]["content"]
+                elapsed = round(time.monotonic()-start, 2)
                 assert "323" in answer
-                print(json.dumps({"http_chat": "PASS", "seconds": round(time.monotonic()-start, 2)}), flush=True)
+                hud = client.get("/v1/rightware/state")
+                assert hud.status_code == 200
+                activity = hud.json().get("activity") or {}
+                receipts = activity.get("receipts") or []
+                verified = any(r.get("tool") == "calculator" and r.get("status") == "OK"
+                               and r.get("executed") is True and r.get("binding") == "BOUND"
+                               for r in receipts)
+                print(json.dumps({"http_chat": "PASS", "seconds": elapsed,
+                                  "calculator_receipt_verified": verified,
+                                  "pre_route": activity.get("pre_route"),
+                                  "route": activity.get("route"),
+                                  "tool_calls": activity.get("tool_calls")}), flush=True)
+                assert verified, "Calculator execution not independently verified by host receipt"
+
                 assert client.get("/v1/speech/health").status_code == 200
                 assert client.get("/v1/speech/tts/health").status_code == 200
                 print("PASS speech endpoints", flush=True)
