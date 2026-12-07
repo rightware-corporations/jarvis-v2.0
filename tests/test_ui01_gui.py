@@ -313,6 +313,18 @@ class Bridge(unittest.TestCase):
         self.chat([{"role": "user", "content": "outra"}])
         self.assertEqual(self.model.seen[-1][1], ())
 
+    def test_legacy_transcript_cannot_reuse_another_auth_session_history(self):
+        b = self.make()
+        model = b.default_model
+        first = [("user", "um")]
+        _, answer, _ = b.respond(model, first, auth_session="session-a")
+        follow = first + [("assistant", answer), ("user", "dois")]
+        b.respond(model, follow, auth_session="session-b")
+        self.assertEqual(self.model.seen[-1][1], ())
+        b.respond(model, follow, auth_session="session-a")
+        self.assertEqual(self.model.seen[-1][1],
+                         (("user", "um"), ("assistant", "eco: um (h=0)")))
+
     def test_engine_failure_is_an_explicit_actionable_error(self):
         self.make(model=TextModel(fail=ConnectionError("refused")))
         text = self.chat([{"role": "user", "content": "olá"}])[1]
