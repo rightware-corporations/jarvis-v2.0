@@ -127,7 +127,26 @@ if __name__ == "__main__":
                                                               "(exige --memoria-dono)")
     a.add_argument("--documentos-ficheiro", default=None, help="SQLite dos documentos (por omissão .runtime/knowledge/…)")
     a.add_argument("--memoria-ficheiro", default=None, help="SQLite (por omissão .runtime/memory/jarvis-memory.sqlite3)")
+    a.add_argument("--codespaces-private", action="store_true",
+                   help="Experimental Codespaces-only synthetic private ingress; explicit opt-in")
     x = a.parse_args()
+    if x.codespaces_private:
+        import math
+        import time
+        from labs.presentation.codespaces_access import expected_origin
+        try:
+            expected = expected_origin()
+        except ValueError as exc:
+            a.error(str(exc))
+        if (not x.offline or x.port != 8000 or x.public_origin != expected
+                or x.public_minutes != 45 or x.public_deadline is None
+                or not math.isfinite(x.public_deadline)
+                or not time.time() < x.public_deadline <= time.time() + 2700
+                or x.storage != "sqlite" or not x.state_dir or not x.documentos
+                or x.donos != "operador=lab:operador" or x.memoria_dono
+                or x.tarefa_ensaio or x.projeto_ensaio or x.browser_ensaio
+                or x.terminal_ensaio or x.projeto_zip_ensaio):
+            a.error("CODESPACES_PRIVATE_SCOPE_REFUSED")
     research_window = None
     if x.pesquisa_publica:
         from rightware.gui.research_window import ResearchWindow
@@ -316,4 +335,8 @@ if __name__ == "__main__":
         print("Acesso privado B6 activo; ligação de uso único em .runtime/gui/session-url (não impressa).", flush=True)
     else:
         print("Sessão local:", app.session_url, flush=True)
+    if x.codespaces_private:
+        from labs.presentation.codespaces_access import CodespacesPrivateIngress
+        app = CodespacesPrivateIngress(app)
+        print("Codespaces private transport candidate active (synthetic preview only).", flush=True)
     serve(app, x.port)
