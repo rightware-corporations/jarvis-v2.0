@@ -190,6 +190,11 @@ class ChatBridge:
             return await self._refuse(send, 403, "ANALYTICS_DISABLED_BY_POLICY", scope["path"])
         if scope["path"].startswith("/v1/rightware/tasks/"):
             action = scope["path"].rsplit("/", 1)[1]
+            if self.control is not None and action == "request":
+                if not isinstance(req, dict) or not isinstance(req.get("capability"), str):
+                    return await self._refuse(send, 400, "PEDIDO_INVALIDO", scope["path"])
+                if req["capability"] not in self.control.capabilities:
+                    return await self._refuse(send, 400, "CAPACIDADE_INVALIDA", scope["path"])
             if not self._task_scope_allowed(scope.get("rightware.session"), claim=action == "request"):
                 return await self._refuse(send, 403, "TASK_SESSION_SCOPE_REFUSED", scope["path"])
             status, payload = await asyncio.to_thread(self.task_api, action, req)
@@ -213,6 +218,8 @@ class ChatBridge:
         conv = dict((bytes(k).lower(), bytes(v)) for k, v in scope.get("headers") or []).get(b"x-rightware-conversation")
         conv = conv.decode("ascii", "replace") if conv else None
         auth_session = scope.get("rightware.session")
+        if self.control is not None and not auth_session and turns[-1][1].strip().startswith("/"):
+            return await self._refuse(send, 403, "TASK_SESSION_SCOPE_REFUSED", scope["path"])
         conv_key = (auth_session or "-", conv) if conv and CONV_RE.fullmatch(conv) else None
         t0 = time.monotonic()
         if stream:
@@ -299,7 +306,8 @@ class ChatBridge:
             if text.startswith("/"):
                 command = text.split()[0]
                 if auth_session is not None and self.control is not None and command in ("/tarefa", "/autorizar", "/cancelar", "/estado"):
-                    if not self._task_scope_allowed(auth_session, claim=command == "/tarefa"):
+                    claim = command == "/tarefa" and text.split(maxsplit=1)[-1] in self.control.capabilities
+                    if not self._task_scope_allowed(auth_session, claim=claim):
                         return "REFUSED", "**[Sessão de tarefa não autorizada]**\n\nNada foi executado." + tag, {}
                 return "COMMAND", self.command(text) + tag, {"command": text.split()[0][:16]}
             if model not in self.entries:
