@@ -66,12 +66,15 @@ def build_app(*, port: int, models: list[str], deadline: float = 240.0, trial: b
     """INT01: ``owners`` = {label: owner_id} declared by the operator; the launch link belongs to the FIRST label,
     further links (e.g. "issa") are minted on demand (``app.issue_link(label)``) and never consumed by GET.
     ``memory``/``documents``: their routes exist only when given."""
-    if missions:
+    if trial or goose is not None or session_factory_builder is not None or missions:
         from rightware.gui.delivery import validate_trial_scope
-        if auth is not None:
-            raise ValueError("synthetic missions require host-created local authentication")
-        declared = ",".join(f"{label}={owner}" for label, owner in (owners or {}).items())
-        validate_trial_scope(declared, None, public_origin)
+        if public_origin is not None:
+            raise ValueError("supervised controller requires loopback-only access")
+        if missions:
+            if auth is not None:
+                raise ValueError("synthetic missions require host-created local authentication")
+            declared = ",".join(f"{label}={owner}" for label, owner in (owners or {}).items())
+            validate_trial_scope(declared, None, public_origin)
     if public_deadline is not None and public_origin is None:
         raise ValueError("absolute deadline requires private-access origin")
     if public_origin is not None:
