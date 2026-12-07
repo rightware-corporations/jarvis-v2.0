@@ -240,7 +240,16 @@ class ToolChatAdapter:
                     return session, session.run(text, history=tuple(hist))
                 finally:
                     self._session = None
-            session, result = run_session(hint, history)
+            # LIVE-08: only explicit standalone integer multiplication with a numerical-only
+            # response request. Keep the existing tool policy, history and receipt ledger.
+            concise_calc = bool(calc_intent and "calculator" in (extra or {})
+                                and not mem_intent and not doc_intent
+                                and re.fullmatch(r"\s*quanto\s+[ée]\s+\d+\s+(?:vezes|×|\*)\s+\d+\s*\?\s*"
+                                                 r"responde\s+com\s+o\s+resultado\s+num[ée]rico\.?\s*",
+                                                 text, re.I))
+            first_note = (CALC_RETRY_NOTE + " Responde apenas com o resultado numérico." + hint
+                          if concise_calc else hint)
+            session, result = run_session(first_note, history)
             receipts = tuple(getattr(session, "receipts", ()) or ())
             calc_retry = False
             # REUSE01-B3 (observed with real Qwen 2B in INT01): on later turns the model answered a detected
