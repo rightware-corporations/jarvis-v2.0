@@ -1,4 +1,5 @@
 """DEL-01: exercise the actual integrated launcher over authenticated loopback HTTP."""
+import argparse
 import json
 import os
 from pathlib import Path
@@ -11,8 +12,44 @@ import time
 from urllib.parse import urlsplit
 import httpx
 
+def run_missions(client):
+    # Synthetic catalogue only; explicit operator opt-in to this lab mode.
+    for cap in ("terminal-ensaio", "browser-ensaio", "estudar-projeto-ensaio"):
+        print(json.dumps({"capability": cap, "phase": "HTTP_START"}), flush=True)
+        start = time.monotonic()
+        response = client.post("/v1/rightware/tasks/request", json={"capability": cap})
+        response.raise_for_status()
+        pending = response.json()
+        assert pending["state"] == "AUTORIZACAO_NECESSARIA"
+        response = client.post("/v1/rightware/tasks/authorize", json={"code": pending["code"]})
+        response.raise_for_status()
+        assert response.json()["state"] == "SUBMETIDO"
+        deadline = time.monotonic() + 150
+        while time.monotonic() < deadline:
+            hud = client.get("/v1/rightware/state")
+            hud.raise_for_status()
+            snapshot = hud.json()
+            last = snapshot.get("last") or {}
+            if not snapshot["task"]["running"] and last.get("capability") == cap:
+                break
+            time.sleep(1)
+        else:
+            client.post("/v1/rightware/tasks/cancel", json={})
+            raise RuntimeError("HTTP mission deadline: " + cap)
+        verified = last.get("verified") is True and bool(last.get("receipts"))
+        print(json.dumps({"capability": cap, "verified": verified,
+                          "state": last.get("state"), "receipts": len(last.get("receipts") or []),
+                          "seconds": round(time.monotonic()-start, 2)}), flush=True)
+        assert verified, "HTTP mission not verified: " + cap
+
+
 def main():
-    state = Path(sys.argv[1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("state", type=Path)
+    parser.add_argument("--missions-only", action="store_true",
+                        help="Explicitly authorize synthetic catalogue missions via loopback HTTP")
+    args = parser.parse_args()
+    state = args.state
     origin = "http://127.0.0.1:8000"
     link = Path(".runtime/gui/session-url")
     link.unlink(missing_ok=True)
@@ -52,6 +89,9 @@ def main():
                 assert page.status_code == 200 and "<html" in page.text.lower()
                 assert client.get("/v1/rightware/state").status_code == 200
                 print("PASS authenticated health, frontend and HUD", flush=True)
+                if args.missions_only:
+                    run_missions(client)
+                    return
                 start = time.monotonic()
                 response = client.post("/v1/chat/completions", json={
                     "model": "qwen3.5:2b", "stream": False,
