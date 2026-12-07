@@ -117,6 +117,10 @@ class ChatBridge:
         entry = control.entry if control is not None else entries[default_model]
         self._console = self.console_cls(entry, default_model, io.StringIO(), control)
         self._console_lock = threading.Lock()
+        # Single-operator controller: bind its lifetime to the first authenticated
+        # task requester. Never transfer pending approvals or outcomes between sessions.
+        self._task_scope_lock = threading.Lock()
+        self._task_scope = None
         self._sessions: OrderedDict[tuple, tuple[str, str]] = OrderedDict()   # key → (model, facade session id)
         self._sessions_lock = threading.Lock()
         self.max_sessions = max_sessions
@@ -129,6 +133,16 @@ class ChatBridge:
         self._inflight: dict[str, tuple] = {}               # request id → (entry, facade session)
         self._inflight_lock = threading.Lock()
         self._engine_cache: tuple[float, set | None] = (0.0, None)
+
+    def _task_scope_allowed(self, session, *, claim=False):
+        if self.control is None:
+            return True
+        if not isinstance(session, str) or not session:
+            return False
+        with self._task_scope_lock:
+            if self._task_scope is None and claim:
+                self._task_scope = session
+            return self._task_scope == session
 
     # ------------------------------------------------------------------ ASGI
     async def __call__(self, scope, receive, send):
@@ -149,7 +163,10 @@ class ChatBridge:
         if scope["path"] == "/v1/analytics/identity":
             return await send_json(send, 200, ANALYTICS_OFF)
         if scope["path"] == "/v1/rightware/state":
-            return await send_json(send, 200, await asyncio.to_thread(self.state))
+            state = await asyncio.to_thread(self.state)
+            if self.control is not None and not self._task_scope_allowed(scope.get("rightware.session")):
+                state.update(pending=None, last=None, task={"running": False, "capability": None, "elapsed": None})
+            return await send_json(send, 200, state)
         body, too_big = b"", False
         while True:
             msg = await receive()
@@ -172,7 +189,10 @@ class ChatBridge:
                 return await send_json(send, 200, ANALYTICS_OFF)
             return await self._refuse(send, 403, "ANALYTICS_DISABLED_BY_POLICY", scope["path"])
         if scope["path"].startswith("/v1/rightware/tasks/"):
-            status, payload = await asyncio.to_thread(self.task_api, scope["path"].rsplit("/", 1)[1], req)
+            action = scope["path"].rsplit("/", 1)[1]
+            if not self._task_scope_allowed(scope.get("rightware.session"), claim=action == "request"):
+                return await self._refuse(send, 403, "TASK_SESSION_SCOPE_REFUSED", scope["path"])
+            status, payload = await asyncio.to_thread(self.task_api, action, req)
             self.audit.record("http", "POST", scope["path"], "TASK_API", payload.get("state", payload.get("error", "")))
             return await send_json(send, status, payload)
         if not isinstance(req, dict):
@@ -277,6 +297,10 @@ class ChatBridge:
         tag = f"\n`{rid}`\n" if rid else ""
         try:
             if text.startswith("/"):
+                command = text.split()[0]
+                if auth_session is not None and self.control is not None and command in ("/tarefa", "/autorizar", "/cancelar", "/estado"):
+                    if not self._task_scope_allowed(auth_session, claim=command == "/tarefa"):
+                        return "REFUSED", "**[Sessão de tarefa não autorizada]**\n\nNada foi executado." + tag, {}
                 return "COMMAND", self.command(text) + tag, {"command": text.split()[0][:16]}
             if model not in self.entries:
                 return "REFUSED", ("**[Modelo não permitido]**\n\nO modelo pedido não está na lista configurada "
