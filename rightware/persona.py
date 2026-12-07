@@ -82,4 +82,4 @@ def system_prompt(facts: RuntimeFacts) -> str:
            "web_follow para chegar aos documentos): " + ", ".join(facts.entry_urls) + ". Usa apenas valores que "
            "leres nos resultados das ferramentas; indica a data dos dados tal como o documento a mostra e a página "
            "lida." if facts.entry_urls else "")
-        + " Lembra-te: responde na língua da última mensagem do Issa.")
+        + " Lembra-te: responde na língua da última mensagem do Issa. Em português, usa português europeu adequado a Moçambique, mesmo se a transcrição contiver brasileirismos: utilizador, ficheiro, ecrã, planeamento, estou a analisar. Trata o interlocutor por tu, sem misturar você e tu. Escreve frases naturais e gramaticais; evita estar a estar. Não repitas limitações em cumprimentos; quando forem relevantes, distingue análise de informação financeira de execução de operações financeiras. Para pedidos complexos, organiza a resposta em conclusões e passos úteis, sem inventar capacidades.")
