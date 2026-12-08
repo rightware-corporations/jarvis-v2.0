@@ -42,6 +42,9 @@ class CodespacesPrivateIngress:
     def __getattr__(self, name):
         return getattr(self.app, name)
 
+    def proxy_origins(self):
+        return (self.proxy_origin,)
+
     async def __call__(self, scope, receive, send):
         if self.app.port == 8001 and scope.get("path", "").startswith("/v1/rightware/tasks/"):
             return await send_json(send, 403, {"error": "SUPERVISED_TASKS_LOCAL_ONLY"})
@@ -58,13 +61,17 @@ class CodespacesPrivateIngress:
             b"sec-fetch-site": b"same-origin",
         }
         client = scope.get("client")
+        def matches(key, value):
+            values = [v for k, v in headers if k.lower() == key]
+            if key == b"origin":
+                return len(values) == 1 and values[0] in self.proxy_origins()
+            return values == [value]
         valid = (bool(client) and client[0] in ("127.0.0.1", "::1")
-                 and all([v for k, v in headers if k.lower() == key] == [value]
-                         for key, value in required.items()))
+                 and all(matches(key, value) for key, value in required.items()))
         if not valid:
             # Finite diagnostics only, never record header values, URLs, or credentials.
             mismatch = [key.decode() for key, value in required.items()
-                        if [v for k, v in headers if k.lower() == key] != [value]]
+                        if not matches(key, value)]
             origins = [v for k, v in headers if k.lower() == b"origin"]
             origin_exact = origins == [self.origin]
             origin_shape = "missing" if not origins else "other"
