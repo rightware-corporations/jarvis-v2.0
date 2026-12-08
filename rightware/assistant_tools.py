@@ -93,6 +93,13 @@ class ModelRouter:
         import json as _json
         import time as _time
         t0 = _time.monotonic()
+        # JRV-U01: a standalone initial greeting needs no tools or model classifier.
+        # Keep the model-driven router for all substantive requests and follow-ups.
+        if self._call is None and not history and re.fullmatch(
+                r"\s*(?:ol[áa]|oi|hello|hi|hey|bom dia|boa tarde|boa noite)(?:[, ]+jarvis)?[.!?]*\s*",
+                text, re.I):
+            self.last = {"route": "conversa", "seconds": 0.0, "reason": "standalone_greeting"}
+            return "conversa"
         recent = "\n".join(f"{r}: {t[:300]}" for r, t in tuple(history)[-4:])
         user = (f"Conversa recente:\n{recent}\n\n" if recent else "") + f"Última mensagem: {text}"
         try:
