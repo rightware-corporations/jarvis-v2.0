@@ -139,6 +139,11 @@ class ChatBridge:
             return True
         if not isinstance(session, str) or not session:
             return False
+        if getattr(self, "operator_id", None):
+            from rightware.memory.identity import CURRENT_OWNER
+            if CURRENT_OWNER.get() != "lab:operador":
+                return False
+            session = (self.operator_id, CURRENT_OWNER.get(), session)
         with self._task_scope_lock:
             if self._task_scope is None and claim:
                 self._task_scope = session
@@ -306,6 +311,8 @@ class ChatBridge:
         try:
             if text.startswith("/"):
                 command = text.split()[0]
+                if getattr(self, "operator_id", None) and command not in ("/tarefa", "/autorizar", "/cancelar", "/estado", "/ajuda"):
+                    return "REFUSED", "Comando indisponível no perfil HTTPS de operador.", {}
                 if auth_session is not None and self.control is not None and command in ("/tarefa", "/autorizar", "/cancelar", "/estado"):
                     claim = command == "/tarefa" and text.split(maxsplit=1)[-1] in self.control.capabilities
                     if not self._task_scope_allowed(auth_session, claim=claim):

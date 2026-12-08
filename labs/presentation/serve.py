@@ -131,7 +131,13 @@ if __name__ == "__main__":
     a.add_argument("--memoria-ficheiro", default=None, help="SQLite (por omissão .runtime/memory/jarvis-memory.sqlite3)")
     a.add_argument("--codespaces-private", action="store_true",
                    help="Experimental Codespaces-only synthetic private ingress; explicit opt-in")
+    a.add_argument("--codespaces-operator", action="store_true", help="Integrated creator-only HTTPS profile")
     x = a.parse_args()
+    if x.codespaces_operator and (x.codespaces_private or x.unified_local_trial or not x.pesquisa_publica
+            or not x.voz or not x.documentos or not x.state_dir or x.storage != "sqlite"
+            or x.donos != "operador=lab:operador" or x.memoria_dono or x.projeto_zip_ensaio
+            or not all((x.tarefa_ensaio, x.terminal_ensaio, x.browser_ensaio, x.projeto_ensaio))):
+        a.error("OPERATOR_PROFILE_REFUSED")
     if x.codespaces_private:
         import math
         import time
@@ -166,12 +172,14 @@ if __name__ == "__main__":
         except ValueError as exc:
             a.error(str(exc))
         effects = (x.tarefa_ensaio or x.projeto_ensaio or x.browser_ensaio or x.terminal_ensaio or x.projeto_zip_ensaio)
-        if x.public_origin or x.storage != "sqlite" or (effects and not x.unified_local_trial):
+        if ((x.public_origin and not x.codespaces_operator) or x.storage != "sqlite"
+                or (effects and not (x.unified_local_trial or x.codespaces_operator))):
             a.error("Pesquisa pública: apenas loopback, SQLite sintético; integração exige ensaio local explícito")
     if x.tarefa_ensaio or x.projeto_ensaio or x.browser_ensaio or x.terminal_ensaio or x.projeto_zip_ensaio:
         from rightware.gui.delivery import validate_trial_scope
         try:
-            validate_trial_scope(x.donos, x.memoria_dono, x.public_origin)
+            if not x.codespaces_operator:
+                validate_trial_scope(x.donos, x.memoria_dono, x.public_origin)
         except ValueError as exc:
             a.error(str(exc))
     postgres = None
@@ -336,7 +344,7 @@ if __name__ == "__main__":
             missions += (ArchiveMission(archive.read(MAX_ZIP + 1), x.model),)
     # Keep the simultaneous private preview's login and issuer separate from the local lab.
     auth_dir = Path(x.state_dir) / "preview-session" if x.codespaces_private and x.port == 8001 else None
-    app, bridge = build_app(auth_dir=auth_dir, port=x.port, models=[x.model], deadline=240.0, adapter_factory=lambda m: adapter,
+    app, bridge = build_app(operator_access=x.codespaces_operator, auth_dir=auth_dir, port=x.port, models=[x.model], deadline=240.0, adapter_factory=lambda m: adapter,
                             trial=x.tarefa_ensaio, missions=missions,
                             public_origin=x.public_origin, public_minutes=x.public_minutes, voice=x.voz,
                             owners=owners or None, memory=memory, documents=documents,

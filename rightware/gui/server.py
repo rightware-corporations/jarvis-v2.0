@@ -62,11 +62,21 @@ def build_app(*, port: int, models: list[str], deadline: float = 240.0, trial: b
               browser_fetcher=None, tool_label: str = "", tool_search_template: str = "",
               tool_entry_urls: tuple[str, ...] = (), voice: bool = False, owners: dict | None = None,
               memory=None, documents=None, link_ttl_minutes: float = 15.0,
-              public_deadline: float | None = None, auth_dir: Path | None = None):
+              public_deadline: float | None = None, auth_dir: Path | None = None, operator_access=False):
     """INT01: ``owners`` = {label: owner_id} declared by the operator; the launch link belongs to the FIRST label,
     further links (e.g. "issa") are minted on demand (``app.issue_link(label)``) and never consumed by GET.
     ``memory``/``documents``: their routes exist only when given."""
-    if trial or goose is not None or session_factory_builder is not None or missions:
+    operator_id = None
+    if operator_access:
+        from rightware.gui.operator_access import verify_operator
+        from rightware.terminal_mission import TerminalMission
+        from rightware.browser_mission import BrowserMission
+        from rightware.project_mission import ProjectMission
+        if (goose is not None or session_factory_builder is not None or auth is not None or not trial
+                or {type(m) for m in missions} != {TerminalMission, BrowserMission, ProjectMission}):
+            raise ValueError("OPERATOR_MISSION_SET_REFUSED")
+        operator_id = verify_operator(port, public_origin, owners, public_deadline, public_minutes)
+    if not operator_access and (trial or goose is not None or session_factory_builder is not None or missions):
         from rightware.gui.delivery import validate_trial_scope
         if public_origin is not None:
             raise ValueError("supervised controller requires loopback-only access")
@@ -112,6 +122,7 @@ def build_app(*, port: int, models: list[str], deadline: float = 240.0, trial: b
                                session_factory_builder=session_factory_builder, goose=goose, missions=missions)
         entries[models[0]] = control.entry
     bridge = ChatBridge(entries=entries, default_model=models[0], control=control, audit=audit)
+    bridge.operator_id = operator_id
     bridge.adapters = adapters                    # OP01: live activity of tool-using turns (HUD)
     if voice:
         from rightware.gui import voice as V
@@ -153,6 +164,9 @@ def build_app(*, port: int, models: list[str], deadline: float = 240.0, trial: b
         tok = auth.issue(declared[label], label)
         return auth.write_url(auth_dir / f"session-url-{label}", port, base=public_origin, token=tok)
     app.issue_link = issue_link
+    if operator_access:
+        from rightware.gui.operator_access import OperatorIngress
+        app = OperatorIngress(app)
     return app, bridge
 
 
