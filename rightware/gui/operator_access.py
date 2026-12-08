@@ -35,6 +35,11 @@ class OperatorIngress(CodespacesPrivateIngress):
         super().__init__(app)
         self.proxy_origin = b"http://localhost:8000"
 
+    def proxy_origins(self):
+        # Observed real Chrome and prior authenticated smoke use distinct schemes.
+        # Only creator-private operator ingress accepts these two exact origins.
+        return (self.proxy_origin, b"https://localhost:8000")
+
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http" and (scope["method"] != "GET" or scope["path"] == "/rw-login" or scope["path"].startswith("/v1/")):
             try:
