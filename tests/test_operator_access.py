@@ -61,6 +61,7 @@ class OperatorTests(unittest.TestCase):
     def test_exact_observed_origins_only(self, provider_check):
         from tests.test_codespaces_private_ingress import request
         app = AsyncMock()
+        app.audit = Mock()
         app.port = 8000
         app.public = True
         app.public_origin = expected_origin(ENV).encode()
