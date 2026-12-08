@@ -63,6 +63,24 @@ _DATEISH = re.compile(r"\b\d{1,4}[-/]\d{1,2}[-/]\d{1,4}\b|\b\d{1,2}:\d{2}\b")
 _IDENT = re.compile(r"\b[vV]?\d+(?:\.\d+){2,}\b|\b[A-Za-z]+[-_]\d[\w-]*\b|\+\d{6,}")   # 1.2.3, INV-2025-0012, +258…
 
 
+_BINARY_REQUEST = re.compile(
+    r"\s*(?:(?:quanto [eé]|calcula|calculate|what is)\s+)?"
+    r"(\d{1,15}(?:[.,]\d{1,8})?)\s*(vezes|times|[×*+÷/−-]|dividido por|mais|menos)\s*"
+    r"(\d{1,15}(?:[.,]\d{1,8})?)\s*\??\s*"
+    r"(?:responde com o resultado num[ée]rico\.?)?\s*", re.I)
+
+
+def binary_expression(text: str) -> str | None:
+    """Translate one complete binary calculation into the pinned calculator's notation."""
+    match = _BINARY_REQUEST.fullmatch(text)
+    if not match or not arithmetic_intent(text):
+        return None
+    left, op, right = match.groups()
+    operators = {"vezes": "*", "times": "*", "×": "*", "÷": "/", "dividido por": "/",
+                 "mais": "+", "menos": "-", "−": "-"}
+    return left.replace(",", ".") + operators.get(op.lower(), op) + right.replace(",", ".")
+
+
 def arithmetic_intent(text: str) -> bool:
     """True only for unequivocal calculation requests: an expression with a strong operator, a bare expression,
     X% de Y, a root, or an explicit 'calcula/quanto é' with two numbers. Dates, times, versions, identifiers and

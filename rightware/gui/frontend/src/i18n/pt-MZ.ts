@@ -11,6 +11,7 @@ export const ptMZ: Record<string, string> = {
   'chat.placeholder': 'Escreva ao JARVIS…', 'chat.pickModel': 'Escolha primeiro um modelo (⌘K)…', 'chat.toSend': 'para enviar', 'chat.newLine': 'para nova linha', 'chat.stop': 'Parar a geração', 'chat.send': 'Enviar mensagem',
   'chat.deepResearch': 'Pesquisa aprofundada (não integrada)',
   'activity.interpreting': 'A interpretar', 'activity.searching': 'A pesquisar', 'activity.reading': 'A consultar fontes',
+  'activity.receipts': 'Recibos da última resposta', 'activity.executed': 'executada', 'activity.skipped': 'sem execução',
   'activity.analysing': 'A analisar', 'activity.done': 'Resposta concluída', 'activity.calls': '{n} chamada(s) de ferramenta',
   'voice.greeting': '{greeting}{name}. Estou operacional. Como posso ajudar-te hoje?', 'voice.playGreeting': 'Ouvir saudação',
   'voice.unconfirmed': 'Atenção: esta resposta contém valores financeiros que o sistema não conseguiu confirmar na fonte. Por isso não os vou ler; consulta o texto e as fontes indicadas.',

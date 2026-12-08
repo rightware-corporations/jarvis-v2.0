@@ -11,6 +11,7 @@ export const en: Record<string, string> = {
   'chat.placeholder': 'Message JARVIS…', 'chat.pickModel': 'Pick a model first (⌘K)…', 'chat.toSend': 'to send', 'chat.newLine': 'for new line', 'chat.stop': 'Stop generating', 'chat.send': 'Send message',
   'chat.deepResearch': 'Deep research (not integrated)',
   'activity.interpreting': 'Interpreting', 'activity.searching': 'Searching', 'activity.reading': 'Reading sources',
+  'activity.receipts': 'Last conversation tool receipts', 'activity.executed': 'executed', 'activity.skipped': 'not executed',
   'activity.analysing': 'Analysing', 'activity.done': 'Answer complete', 'activity.calls': '{n} tool call(s)',
   'voice.greeting': '{greeting}{name}. I am operational. How can I help you today?', 'voice.playGreeting': 'Play greeting',
   'voice.unconfirmed': 'Warning: this answer contains financial values the system could not confirm at the source, so I will not read them; please check the text and the sources shown.',

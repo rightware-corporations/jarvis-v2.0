@@ -44,6 +44,7 @@ class StaticOwner:
 
 # INT01: owner of the CURRENT request, set by the GUI bridge from the authenticated session (never from the
 # browser). Propagated into worker threads with contextvars.copy_context().
+CURRENT_SESSION: contextvars.ContextVar[str | None] = contextvars.ContextVar("rightware_session", default=None)
 CURRENT_OWNER: contextvars.ContextVar[str | None] = contextvars.ContextVar("rightware_owner", default=None)
 
 

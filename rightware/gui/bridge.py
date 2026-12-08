@@ -146,7 +146,8 @@ class ChatBridge:
 
     # ------------------------------------------------------------------ ASGI
     async def __call__(self, scope, receive, send):
-        from rightware.memory.identity import CURRENT_OWNER
+        from rightware.memory.identity import CURRENT_OWNER, CURRENT_SESSION
+        CURRENT_SESSION.set(scope.get("rightware.session"))
         CURRENT_OWNER.set(scope.get("rightware.owner"))       # INT01: owner from the authenticated session only
         if getattr(self, "documents", None) is not None:
             from rightware.knowledge import http_api as KA

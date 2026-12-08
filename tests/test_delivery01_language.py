@@ -57,7 +57,7 @@ class LanguageHint(unittest.TestCase):
         it = iter([e1, e2])
         a = ToolChatAdapter("fake", sites=(), persona="PERSONA", allow=("calc",), extra_tools_factory=calculator_tools,
                             engine_factory=lambda: next(it))
-        a.reply("What is 23 times 19?", ())
+        a.reply("Please explain what is 23 times 19.", ())
         system = str(e2.seen[0][0][1])
         self.assertIn("INSTRUÇÃO DO ANFITRIÃO", system)
         self.assertTrue(system.rstrip().endswith("Reply in English (keep every other rule above)."))

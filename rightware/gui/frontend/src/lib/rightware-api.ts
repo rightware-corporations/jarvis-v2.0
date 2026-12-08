@@ -8,7 +8,7 @@ export interface Outcome {
   receipts?: Receipt[]; objectives?: Objective[]; changes?: string[]; commentary_unverified?: string;
   seconds?: number; error_code?: string; halt?: string; refusal?: string;
 }
-export interface Activity { phase: string; tool_calls: number; sources: string[]; seconds: number }
+export interface Activity { phase: string; tool_calls: number; sources: string[]; seconds: number; receipts?: (Receipt & { executed: boolean; binding: string })[] }
 export interface HudState {
   engine: { healthy: boolean; models: string[]; default_model: string };
   model_busy: number;

@@ -345,7 +345,7 @@ if __name__ == "__main__":
     if x.public_origin:
         print("Acesso privado B6 activo; ligação de uso único em .runtime/gui/session-url (não impressa).", flush=True)
     else:
-        print("Sessão local:", app.session_url, flush=True)
+        print("Ligação de sessão local disponível em .runtime/gui/session-url (0600).", flush=True)
     if x.codespaces_private:
         from labs.presentation.codespaces_access import CodespacesPrivateIngress
         app = CodespacesPrivateIngress(app)

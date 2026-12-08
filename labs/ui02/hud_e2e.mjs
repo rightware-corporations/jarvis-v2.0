@@ -160,12 +160,12 @@ const S = {
     const { ctx, page } = await login(browser);
     await page.goto(BASE + '/agents', { waitUntil: 'load' });
     await page.waitForTimeout(2000);
-    const noCode = await api(page, '/v1/rightware/tasks/authorize', { approve: true });
     const item = page.locator('.rw-missions li', { hasText: MISSION });
     await item.getByRole('button').click();
     await page.waitForTimeout(800);
     const authBtn = page.getByRole('button', { name: /Autorizar com o código/ });
     const disabledBefore = await authBtn.isDisabled();
+    const noCode = await api(page, '/v1/rightware/tasks/authorize', { approve: true });
     await page.locator('.rw-input').fill('000000');
     await authBtn.click();
     await page.waitForTimeout(1500);

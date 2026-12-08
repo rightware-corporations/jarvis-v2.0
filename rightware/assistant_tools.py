@@ -19,6 +19,7 @@ import threading
 import time
 
 from rightware.agent.policy import Budgets
+from rightware.memory.identity import CURRENT_SESSION
 
 SEARCH_TOOLS = ("web_search", "web_type", "web_submit", "web_find")
 READ_TOOLS = ("web_open", "web_follow", "web_read", "doc_read")
@@ -155,6 +156,8 @@ class ToolChatAdapter:
         self._engine_factory = engine_factory
         self._lock = threading.RLock()
         self._session = None
+        self._activity_lock = threading.Lock()
+        self._activity_session = None
         self._abort_backend = None
         self._phase, self._since, self._last = "Pronto", clock(), None
 
@@ -170,21 +173,29 @@ class ToolChatAdapter:
         engine._client = client
         return engine
 
-    def reply(self, text: str, history: tuple[tuple[str, str], ...]) -> str:
+    def reply_memory(self, text, history):
+        if self.memory is None or not self.memory.owner():
+            return "Memória indisponível nesta sessão."
+        return self.reply(text, history, memory_only=True)
+
+    def reply(self, text: str, history: tuple[tuple[str, str], ...], *, memory_only=False) -> str:
         from rightware.agent.session import AgentSession
-        from rightware.calculator import (arithmetic_intent, clean_history, direct_claim_line, receipt_lines,
+        from rightware.calculator import (arithmetic_intent, binary_expression, clean_history, direct_claim_line, receipt_lines,
                                           strip_imitated_receipts)
         history = clean_history(history)            # REUSE01-B3: host receipt lines never reach the model
         with self._lock:
             self._phase, self._since = "A interpretar", self._clock()
+            with self._activity_lock:
+                self._last = None
+                self._activity_session = CURRENT_SESSION.get()
             persona, mem_info, mem_intent = self.persona, None, False
             memory = self.memory if self.memory is not None and self.memory.owner() else None
-            documents = self.documents if self.documents is not None and self.documents.owner() else None
+            documents = self.documents if not memory_only and self.documents is not None and self.documents.owner() else None
             if memory is not None:
                 from rightware.memory.policy import intents
                 recalled = memory.recall(text)
                 persona = self.persona + memory.context_block(recalled)
-                mem_intent = bool(intents(text))       # policy: explicit memory requests always reach the tools
+                mem_intent = memory_only or bool(intents(text))       # policy: explicit memory requests always reach the tools
                 mem_info = {"owner": memory.owner(), "recalled": [m.id for m in recalled], "writes": []}
             doc_intent, doc_info = False, None
             if documents is not None:
@@ -197,9 +208,11 @@ class ToolChatAdapter:
             # the tool path applies the same AgentPolicy.
             calc_intent = arithmetic_intent(text)
             # Explicit public-page requests must not be sent to tool-free conversation.
-            research_intent = bool(self.research_factory is not None and re.search(
+            read_intent = bool(self.research_factory is not None and re.search(
                 r"^\s*(?:consulta|consulta-me|l[eê]|abre|analisa|visita|read|open|visit|check)\s+https://",
                 text, re.I))
+            research_intent = read_intent or bool(self.research_factory and re.match(
+                r"^\s*(?:pesquisa|pesquise|procura|procure|search for|look up)\s+", text, re.I))
             # DELIVERY-01: per-message language hint appended at the END of the unchanged persona (the 2B model
             # answered "What is 23 times 19?" in Portuguese in INT01 B3 runs 4-6). Ambiguous text: no hint.
             lang = detect_language(text)
@@ -228,8 +241,8 @@ class ToolChatAdapter:
             begin = getattr(self.browser_fetcher, "begin_question", None)
             if callable(begin):                       # per-question HTTP budget (experimental proxy transport)
                 begin()
-            extra, records = (self.extra_tools_factory() if self.extra_tools_factory else (None, lambda: []))
-            allow, mem_records = set(self.allow), []
+            extra, records = (self.extra_tools_factory() if self.extra_tools_factory and not memory_only else (None, lambda: []))
+            allow, mem_records = (set() if memory_only else set(self.allow)), []
             if memory is not None:
                 mem_tools, mem_records = memory.tools(text, self.channel)
                 extra = {**(extra or {}), **mem_tools}
@@ -237,34 +250,30 @@ class ToolChatAdapter:
             if documents is not None and documents.store.list(documents.owner()):
                 extra = {**(extra or {}), **documents.tools(text)}
                 allow.add("documents")
-            def run_session(note, hist):
+            def run_session(note, hist, initial_call=None):
                 session = AgentSession(self._engine(), self.model, allow=allow, confirm=lambda q: None,
                                        sites=self.sites, browser_fetcher=self.browser_fetcher, budgets=self.budgets,
                                        extra_tools=extra,
                                        max_turns=self.max_turns, audit_path=self.audit_path, receipts=True,
                                        persona=persona, turn_note=note, start_url=self.start_url,
                                        search_template=self.search_template,
-                                       research=(self.research_factory() if self.research_factory else None))
+                                       research=(self.research_factory() if self.research_factory and not memory_only else None))
                 self.research = session.research
                 self._session = session
                 try:
-                    return session, session.run(text, history=tuple(hist))
+                    options = {"initial_call": initial_call} if initial_call else {}
+                    return session, session.run(text, history=tuple(hist), **options)
                 finally:
                     self._session = None
-            # LIVE-08: only explicit standalone integer multiplication with a numerical-only
-            # response request. Keep the existing tool policy, history and receipt ledger.
-            concise_calc = bool(calc_intent and "calculator" in (extra or {})
-                                and not mem_intent and not doc_intent
-                                and re.fullmatch(r"\s*quanto\s+[ée]\s+\d+\s+(?:vezes|×|\*)\s+\d+\s*\?\s*"
-                                                 r"responde\s+com\s+o\s+resultado\s+num[ée]rico\.?\s*",
-                                                 text, re.I))
-            first_note = (CALC_RETRY_NOTE + " Responde apenas com o resultado numérico." + hint
-                          if concise_calc else hint)
-            if research_intent:
-                first_note += (" INSTRUÇÃO DO ANFITRIÃO: consulta a página pedida com web_read, "
-                               "usando a referência U1. Não inventes fontes nem respondas como se tivesses lido "
-                               "a página sem uma leitura efectiva.")
-            session, result = run_session(first_note, history)
+            expression = binary_expression(text) if calc_intent else None
+            first_call = None
+            if not mem_intent and not doc_intent:
+                if expression and "calculator" in (extra or {}) and "calc" in allow:
+                    first_call = ("calculator", {"expression": expression})
+                elif (read_intent and "websearch" in allow
+                      and len(re.findall(r"https?://", text, re.I)) == 1):
+                    first_call = ("web_read", {"target": "U1"})
+            session, result = run_session(hint, history, first_call)
             receipts = tuple(getattr(session, "receipts", ()) or ())
             calc_retry = False
             # REUSE01-B3 (observed with real Qwen 2B in INT01): on later turns the model answered a detected
@@ -273,7 +282,7 @@ class ToolChatAdapter:
             # enabled. The first answer is discarded; receipts and policy are those of the retry run. The retry has
             # NO history: a detected calculation carries its numbers in the message itself, and run3 showed the 2B
             # model calls the tool on a first turn but copies earlier direct answers on later turns.
-            if (calc_intent and "calculator" in (extra or {}) and result.halted is None
+            if (first_call is None and calc_intent and "calculator" in (extra or {}) and result.halted is None
                     and not any(r.executed for r in receipts)):
                 calc_retry = True
                 session, result = run_session(CALC_RETRY_NOTE + hint, ())
@@ -281,7 +290,7 @@ class ToolChatAdapter:
             log = list(getattr(getattr(session, "_policy", None), "log", []) or [])
             self._last = {"completion": result.completion, "sources": [s.get("final_url") for s in result.sources],
                           "tools": [o.tool for o in result.outcomes], "halted": result.halted, "flags": result.flags,
-                          "tool_calls": len(log), "route": "ferramentas" if self.router is not None else None,
+                          "tool_calls": len(receipts), "route": "ferramentas" if self.router is not None else None,
                           "pre_route": "pesquisa" if research_intent else ("aritmética" if calc_intent else None),
                           "calc_retry": calc_retry, "language_hint": lang,
                           "receipts": [{"seq": r.sequence, "tool": r.tool, "status": r.status, "executed": r.executed,
@@ -292,7 +301,7 @@ class ToolChatAdapter:
                           "route_s": getattr(self.router, "last", {}).get("seconds") if self.router is not None else None}
             self._phase, self._since = "Resposta concluída", self._clock()
             out = result.text.strip()
-            if research_intent and not getattr(session.research, "sources", {}):
+            if research_intent and not result.sources:
                 out = ("Não consegui consultar a página pedida. Nenhuma fonte foi lida nesta resposta; "
                        "não posso apresentar uma resposta como verificada.")
                 self._last["flags"] = list(self._last["flags"]) + ["RESEARCH_NOT_READ"]
@@ -320,11 +329,21 @@ class ToolChatAdapter:
                 out = memory.strip_imitated(out)
                 doc_effect = documents is not None and any(
                     r.get("tool") == "doc_delete" and r.get("status") == "OK" for r in documents.records)
-                out += memory.annotate(out, mem_records, other_effects=doc_effect)
+                confirmation = memory.annotate(out, mem_records, other_effects=doc_effect)
+                if memory_only and confirmation and mem_records:
+                    out = confirmation.strip()
+                else:
+                    out += confirmation
             return out if len(out) <= MAX_REPLY else out[:MAX_REPLY] + "\n(resposta truncada pelo limite da interface)"
 
     def activity(self) -> dict:
         """Real phase of the running turn, from the live AgentPolicy log (no simulation)."""
+        with self._activity_lock:
+            if self._activity_session != CURRENT_SESSION.get():
+                return {"phase": "Pronto", "since": self._clock(), "tool_calls": 0, "sources": [], "last": None}
+            return self._current_activity()
+
+    def _current_activity(self) -> dict:
         session = self._session
         phase = self._phase
         policy = getattr(session, "_policy", None) if session is not None else None
@@ -337,10 +356,9 @@ class ToolChatAdapter:
                 phase = "A pesquisar" if last["tool"] in SEARCH_TOOLS else "A consultar fontes"
             else:
                 phase = "A analisar"
-        calls = len(log) if session is not None else (self._last or {}).get("tool_calls", 0)
+        calls = len(session.receipts) if session is not None else (self._last or {}).get("tool_calls", 0)
         return {"phase": phase, "since": self._since, "tool_calls": calls,
-                "sources": [e.get("args", {}).get("url") for e in log if e.get("allowed") and e["tool"] in READ_TOOLS
-                            and isinstance(e.get("args"), dict)][:6],
+                "sources": list((self._last or {}).get("sources", [])) if session is None and self.research_factory else [],
                 "last": self._last}
 
     def abort(self) -> bool:

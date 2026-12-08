@@ -8,10 +8,15 @@ import sys
 from pathlib import Path
 from rightware.gui import runtime as R
 
-def launch_args(state, model, port, project=None):
+def launch_args(state, model, port, project=None, research=None):
     args=["-m","labs.presentation.serve","--offline","--voz","--donos","operador=lab:operador",
           "--documentos","--state-dir",str(state),"--model",model,"--port",str(port),
           "--projeto-ensaio","--browser-ensaio","--terminal-ensaio","--tarefa-ensaio"]
+    if research:
+        reference, started, minutes = research
+        args[args.index("--offline")] = "--pesquisa-publica"
+        args.extend(["--unified-local-trial", "--autorizacao", reference, "--janela-inicio",
+                     str(started), "--janela-minutos", str(minutes)])
     if project:
         args.extend(["--projeto-zip-ensaio",str(project)])
     return args
@@ -51,7 +56,11 @@ def main(argv=None):
     p.add_argument("--model", default="qwen3.5:2b")
     p.add_argument("--port", type=int, default=8000)
     p.add_argument("--project-zip",type=Path,help="Synthetic ZIP selected by the cloud host operator")
+    p.add_argument("--research-window", nargs=3, metavar=("REFERENCE", "START_EPOCH", "MINUTES"),
+                   help="Existing bounded public research authorization for the loopback trial")
     a=p.parse_args(argv)
+    if a.research_window and (a.action != "start" or a.project_zip):
+        p.error("a bounded research window requires start without a project archive")
     if sys.platform!="linux" or not 1024<=a.port<=65535:
         p.error("Linux cloud host and valid unprivileged port required")
     os.umask(0o077)
@@ -79,7 +88,9 @@ def main(argv=None):
     run(py,"-m","rightware.gui.integrated","_check","--state-dir",str(state),"--model",a.model)
     if a.action=="start":
         project=a.project_zip.resolve(strict=True) if a.project_zip else None
-        run(py,*launch_args(state,a.model,a.port,project))
+        if a.model == "jarvis-qwen:2b":
+            os.environ.setdefault("JARVIS_NUM_CTX", "2048")
+        run(py,*launch_args(state,a.model,a.port,project,a.research_window))
     return 0
 
 if __name__=="__main__":

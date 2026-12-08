@@ -75,6 +75,19 @@ export function MissionsPanel({ compact = false }: { compact?: boolean }) {
         </div>
       )}
       {msg && <p className="rw-msg">{msg}</p>}
+      {!!state?.activity?.receipts?.length && (
+        <section>
+          <h3 className="rw-section">{t('activity.receipts')}</h3>
+          <ol className="rw-receipts">
+            {state.activity.receipts.map((r) => (
+              <li key={r.seq} data-status={r.status}>
+                #{r.seq} {r.tool} <b>{r.status}</b> · {t(r.executed ? 'activity.executed' : 'activity.skipped')} · {r.binding}
+              </li>
+            ))}
+          </ol>
+          {state.activity.sources.map((url) => <div key={url} className="rw-small">{url}</div>)}
+        </section>
+      )}
       <ExecutionTimeline outcome={state?.last ?? null} compact={compact} />
     </section>
   );

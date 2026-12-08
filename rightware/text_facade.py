@@ -244,7 +244,8 @@ class TextFacade:
             session.worker = None
             session.cancelled.clear()
             route = self._route(text)
-            if route == Route.MEMORY_INTENT:
+            memory_reply = getattr(self._adapter, "reply_memory", None) if route == Route.MEMORY_INTENT else None
+            if route == Route.MEMORY_INTENT and not callable(memory_reply):
                 return self._result(request, route, Status.UNAVAILABLE,
                                     "Não existe memória persistente nesta interface. Nenhuma informação foi guardada ou apagada.")
             if route == Route.TASK:
@@ -266,7 +267,8 @@ class TextFacade:
                             self._adapter = LocalSimpleTextAdapter(
                                 timeout_seconds=self.deadline_seconds)
                         adapter = self._adapter
-                    box["value"] = adapter.reply(request.text, history)
+                    reply = memory_reply or adapter.reply
+                    box["value"] = reply(request.text, history)
                 except BaseException as exc:
                     box["error"] = exc
 

@@ -21,7 +21,7 @@ from typing import Callable
 from urllib.parse import quote_plus, urlsplit
 
 from openjarvis.agents.orchestrator import OrchestratorAgent
-from openjarvis.core.types import Message, Role, ToolResult
+from openjarvis.core.types import Message, Role, ToolCall, ToolResult
 from openjarvis.tools._stubs import BaseTool, ToolSpec
 
 from rightware.agent.browser import PublicBrowser
@@ -541,7 +541,8 @@ class AgentSession:
             self._policy.cancel()
 
     # -- one instruction ----------------------------------------------------------
-    def run(self, instruction: str, history: tuple[tuple[str, str], ...] = ()) -> AgentReply:
+    def run(self, instruction: str, history: tuple[tuple[str, str], ...] = (), *,
+            initial_call: tuple[str, dict] | None = None) -> AgentReply:
         kwargs = {"clock": self.clock} if self.clock else {}
         self.browser = None
         registry = {**TOOLS, **FILE_TOOLS} if self.file_contract is not None else dict(TOOLS)
@@ -619,9 +620,25 @@ class AgentSession:
                                        parallel_tools=False, interactive=False,
                                        before_tool_call=policy.before_tool_call)
         try:
-            result = agent.run(instruction, context=_history_context(history))
-            answer = result.content or ""
-            exceeded = bool((getattr(result, "metadata", None) or {}).get("max_turns_exceeded"))
+            if initial_call is None:
+                result = agent.run(instruction, context=_history_context(history))
+                answer = result.content or ""
+                exceeded = bool((getattr(result, "metadata", None) or {}).get("max_turns_exceeded"))
+            else:
+                name, params = initial_call
+                if name not in ("calculator", "web_read") or registry[name].session_flag not in self.allow:
+                    raise ValueError("unsupported initial call")
+                tc = ToolCall(id="host_1", name=name, arguments=json.dumps(params))
+                denial = agent._check_tool_allowed(tc)
+                response = denial if denial is not None else agent._executor.execute(tc)
+                answer, exceeded = response.content, False
+                if name == "web_read" and response.success and self.research.sources:
+                    messages = [Message(role=Role.SYSTEM, content=(self.persona or SYSTEM_PROMPT) + self.turn_note)]
+                    messages.extend(Message(role=Role(role), content=content) for role, content in history
+                                    if role in ("user", "assistant"))
+                    messages.append(Message(role=Role.USER, content=self.research.synthesis_request(instruction)))
+                    answer = guarded.generate(messages, model=self.model, temperature=self.temperature,
+                                              max_tokens=self.max_tokens).get("content") or ""
             if (exceeded and self.research is not None and not policy.cancelled
                     and getattr(self.research, "sources", None)):
                 # JRV-R02 (DeepResearchAgent pattern): turns ran out after sources were read → ONE final generation
