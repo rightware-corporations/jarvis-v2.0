@@ -100,6 +100,8 @@ if __name__ == "__main__":
     m.add_argument("--offline", action="store_true")
     m.add_argument("--proxy", action="store_true")
     m.add_argument("--pesquisa-publica", action="store_true", help="Pesquisa HTTPS pública directa, ensaio sintético autorizado; câmbio em replay")
+    a.add_argument("--unified-local-trial", action="store_true",
+                   help="Explicit synthetic loopback integration trial; bounded public research and supervised missions")
     a.add_argument("--autorizacao", default="")
     a.add_argument("--janela-inicio", type=float)
     a.add_argument("--janela-minutos", type=float, default=60.0)   # authorised window length (operator decision)
@@ -147,6 +149,14 @@ if __name__ == "__main__":
                 or x.tarefa_ensaio or x.projeto_ensaio or x.browser_ensaio
                 or x.terminal_ensaio or x.projeto_zip_ensaio):
             a.error("CODESPACES_PRIVATE_SCOPE_REFUSED")
+    if x.unified_local_trial:
+        if (not x.pesquisa_publica or x.public_origin is not None or x.codespaces_private
+                or x.storage != "sqlite" or not x.state_dir or not x.documentos
+                or x.donos != "operador=lab:operador" or x.memoria_dono is not None
+                or x.projeto_zip_ensaio or not x.voz):
+            a.error("UNIFIED_LOCAL_TRIAL_SCOPE_REFUSED")
+        from rightware.gui.delivery import validate_trial_scope
+        validate_trial_scope(x.donos, x.memoria_dono, x.public_origin)
     research_window = None
     if x.pesquisa_publica:
         from rightware.gui.research_window import ResearchWindow
@@ -155,8 +165,9 @@ if __name__ == "__main__":
                                              minutes=x.janela_minutos, owners=x.donos, static_owner=x.memoria_dono)
         except ValueError as exc:
             a.error(str(exc))
-        if x.public_origin or x.tarefa_ensaio or x.projeto_ensaio or x.browser_ensaio or x.terminal_ensaio or x.projeto_zip_ensaio or x.storage != "sqlite":
-            a.error("Pesquisa pública nesta fase: apenas loopback, SQLite sintético, sem tarefas com efeitos")
+        effects = (x.tarefa_ensaio or x.projeto_ensaio or x.browser_ensaio or x.terminal_ensaio or x.projeto_zip_ensaio)
+        if x.public_origin or x.storage != "sqlite" or (effects and not x.unified_local_trial):
+            a.error("Pesquisa pública: apenas loopback, SQLite sintético; integração exige ensaio local explícito")
     if x.tarefa_ensaio or x.projeto_ensaio or x.browser_ensaio or x.terminal_ensaio or x.projeto_zip_ensaio:
         from rightware.gui.delivery import validate_trial_scope
         try:
