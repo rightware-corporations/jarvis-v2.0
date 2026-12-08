@@ -54,3 +54,33 @@ class OperatorTests(unittest.TestCase):
         self.assertEqual(send.await_args_list[0].args[0]["status"], 403)
         provider_check.assert_awaited_once()
         app.assert_not_called()
+
+
+    @patch.dict("os.environ", ENV)
+    @patch("rightware.gui.operator_access.asyncio.to_thread", new_callable=AsyncMock, return_value=True)
+    def test_exact_observed_origins_only(self, provider_check):
+        from tests.test_codespaces_private_ingress import request
+        app = AsyncMock()
+        app.port = 8000
+        app.public = True
+        app.public_origin = expected_origin(ENV).encode()
+        app.auth.single_use = True
+        ingress = OperatorIngress(app)
+        def headers(origin):
+            return [(b"host", b"localhost:8000"), (b"origin", origin),
+                    (b"x-forwarded-host", app.public_origin[8:]),
+                    (b"x-forwarded-proto", b"https"), (b"sec-fetch-site", b"same-origin")]
+        for origin in (b"http://localhost:8000", b"https://localhost:8000"):
+            app.reset_mock()
+            request(ingress, "/rw-login", headers(origin))
+            app.assert_awaited_once()
+            scope = app.await_args.args[0]
+            self.assertEqual([v for k,v in scope["headers"] if k == b"origin"], [app.public_origin])
+        for hs in (headers(b"null"), headers(b"https://evil.invalid"),
+                   headers(b"https://localhost:8001"),
+                   headers(b"https://localhost:8000") + [(b"origin", b"http://localhost:8000")],
+                   [(k,v) for k,v in headers(b"https://localhost:8000") if k != b"origin"]):
+            app.reset_mock()
+            result = request(ingress, "/rw-login", hs)
+            self.assertEqual(result[0]["status"], 403)
+            app.assert_not_awaited()
