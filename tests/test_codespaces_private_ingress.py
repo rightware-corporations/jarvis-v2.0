@@ -42,6 +42,18 @@ class CodespacesIngressTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             CodespacesPrivateIngress(self.policy, {**ENV,"CODESPACE_NAME":"different"})
 
+    def test_isolated_preview_requires_its_own_exact_proxy_envelope(self):
+        origin = expected_origin(ENV, 8001)
+        policy = PolicyApp(inner=inner, bridge=inner, static_dir=None, port=8001, audit=AuditLog(None),
+                           auth=self.auth, public_origin=origin, public_until=time.time()+300)
+        app = CodespacesPrivateIngress(policy, ENV)
+        headers = [(b"host", b"localhost:8001"), (b"origin", b"http://localhost:8001"),
+                   (b"x-forwarded-host", origin[8:].encode()), (b"x-forwarded-proto", b"https"),
+                   (b"sec-fetch-site", b"same-origin")]
+        self.assertEqual(request(app, "/v1/chat/completions", headers)[0]["status"], 401)
+        self.assertIn(b"CODESPACES_ENVELOPE_REFUSED", request(app, "/rw-login", HEADERS)[1]["body"])
+        self.assertIn(b"SUPERVISED_TASKS_LOCAL_ONLY", request(app, "/v1/rightware/tasks/request", headers)[1]["body"])
+
     def test_default_policy_refuses_rewritten_origin(self):
         result = request(self.policy,"/health",HEADERS)
         self.assertEqual(result[0]["status"],403)

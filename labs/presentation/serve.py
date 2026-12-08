@@ -137,10 +137,10 @@ if __name__ == "__main__":
         import time
         from labs.presentation.codespaces_access import expected_origin
         try:
-            expected = expected_origin()
+            expected = expected_origin(port=x.port)
         except ValueError as exc:
             a.error(str(exc))
-        if (not x.offline or x.port != 8000 or x.public_origin != expected
+        if (not x.offline or x.public_origin != expected
                 or x.public_minutes != 45 or x.public_deadline is None
                 or not math.isfinite(x.public_deadline)
                 or not time.time() < x.public_deadline <= time.time() + 2700
@@ -334,7 +334,9 @@ if __name__ == "__main__":
         from rightware.archive_mission import ArchiveMission, MAX_ZIP
         with open(x.projeto_zip_ensaio, "rb") as archive:
             missions += (ArchiveMission(archive.read(MAX_ZIP + 1), x.model),)
-    app, bridge = build_app(port=x.port, models=[x.model], deadline=240.0, adapter_factory=lambda m: adapter,
+    # Keep the simultaneous private preview's login and issuer separate from the local lab.
+    auth_dir = Path(x.state_dir) / "preview-session" if x.codespaces_private and x.port == 8001 else None
+    app, bridge = build_app(auth_dir=auth_dir, port=x.port, models=[x.model], deadline=240.0, adapter_factory=lambda m: adapter,
                             trial=x.tarefa_ensaio, missions=missions,
                             public_origin=x.public_origin, public_minutes=x.public_minutes, voice=x.voz,
                             owners=owners or None, memory=memory, documents=documents,
@@ -343,11 +345,11 @@ if __name__ == "__main__":
     bridge.tools_label = lambda m: f"ferramentas: cotações oficiais e pesquisa ({label})"
     print(f"JARVIS — apresentação ({label}).", flush=True)
     if x.public_origin:
-        print("Acesso privado B6 activo; ligação de uso único em .runtime/gui/session-url (não impressa).", flush=True)
+        print("Acesso privado B6 activo; ligação escrita no ficheiro de sessão protegido.", flush=True)
     else:
         print("Ligação de sessão local disponível em .runtime/gui/session-url (0600).", flush=True)
     if x.codespaces_private:
         from labs.presentation.codespaces_access import CodespacesPrivateIngress
         app = CodespacesPrivateIngress(app)
         print("Codespaces private transport candidate active (synthetic preview only).", flush=True)
-    serve(app, x.port)
+    serve(app, x.port, auth_dir=auth_dir)

@@ -62,7 +62,7 @@ def build_app(*, port: int, models: list[str], deadline: float = 240.0, trial: b
               browser_fetcher=None, tool_label: str = "", tool_search_template: str = "",
               tool_entry_urls: tuple[str, ...] = (), voice: bool = False, owners: dict | None = None,
               memory=None, documents=None, link_ttl_minutes: float = 15.0,
-              public_deadline: float | None = None):
+              public_deadline: float | None = None, auth_dir: Path | None = None):
     """INT01: ``owners`` = {label: owner_id} declared by the operator; the launch link belongs to the FIRST label,
     further links (e.g. "issa") are minted on demand (``app.issue_link(label)``) and never consumed by GET.
     ``memory``/``documents``: their routes exist only when given."""
@@ -142,7 +142,8 @@ def build_app(*, port: int, models: list[str], deadline: float = 240.0, trial: b
     except Exception:
         bridge.build = None
     app.public_until = public_until
-    app.session_url = auth.write_url(p["runtime"] / "session-url", port, base=public_origin)
+    auth_dir = auth_dir or p["runtime"]
+    app.session_url = auth.write_url(auth_dir / "session-url", port, base=public_origin)
     declared = dict(owners or {})
 
     def issue_link(label: str) -> str | None:
@@ -150,7 +151,7 @@ def build_app(*, port: int, models: list[str], deadline: float = 240.0, trial: b
         if label not in declared:
             return None
         tok = auth.issue(declared[label], label)
-        return auth.write_url(p["runtime"] / f"session-url-{label}", port, base=public_origin, token=tok)
+        return auth.write_url(auth_dir / f"session-url-{label}", port, base=public_origin, token=tok)
     app.issue_link = issue_link
     return app, bridge
 
@@ -178,10 +179,10 @@ def install_link_issuer(app, runtime: Path) -> None:
     signal.signal(signal.SIGUSR1, handler)
 
 
-def serve(app, port: int) -> None:
+def serve(app, port: int, *, auth_dir: Path | None = None) -> None:
     import uvicorn
     try:
-        install_link_issuer(app, paths()["runtime"])
+        install_link_issuer(app, auth_dir or paths()["runtime"])
     except (ValueError, OSError):            # not the main thread (tests) or read-only runtime: no issuer
         pass
     uvicorn.run(app, host=LOOPBACK, port=port, log_level="info", access_log=False, proxy_headers=False,

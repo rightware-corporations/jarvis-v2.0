@@ -21,6 +21,7 @@ def main(argv=None) -> int:
     e = sub.add_parser("emitir-ligacao", help="INT01: pede ao servidor em execução uma NOVA ligação de uso único "
                                               "para um dono declarado (ex.: issa); fica em .runtime/gui/session-url-<rótulo>")
     e.add_argument("rotulo")
+    e.add_argument("--preview-state-dir", type=Path, help="Estado privado da prévia isolada na porta 8001")
     s = sub.add_parser("serve", help="arranca a interface em http://127.0.0.1:PORT/")
     s.add_argument("--port", type=int, default=8000)
     s.add_argument("--model", action="append", default=[],
@@ -59,12 +60,20 @@ def main(argv=None) -> int:
         import time
         from rightware.gui.server import paths
         rt = paths()["runtime"]
+        if a.preview_state_dir is not None:
+            from rightware.gui.recovery import private_root
+            rt = private_root(private_root(a.preview_state_dir) / "preview-session")
         if not re.fullmatch(r"[a-z][a-z0-9_-]{0,31}", a.rotulo):
             print("rótulo inválido", file=sys.stderr)
             return 2
         try:
             pid = int((rt / "server.pid").read_text())
-        except (OSError, ValueError):
+            if a.preview_state_dir is not None:
+                args = Path(f"/proc/{pid}/cmdline").read_bytes().decode().split("\0")
+                if ("--codespaces-private" not in args or args[args.index("--port") + 1] != "8001"
+                        or Path(args[args.index("--state-dir") + 1]).resolve() != rt.parent):
+                    raise ValueError("unexpected preview process")
+        except (OSError, ValueError, IndexError):
             print("servidor não encontrado", file=sys.stderr)
             return 1
         (rt / "issue-result").unlink(missing_ok=True)
