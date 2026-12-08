@@ -196,12 +196,16 @@ class ToolChatAdapter:
             # arithmetic on the direct path); ambiguous text still goes to the router. Permissions are unchanged:
             # the tool path applies the same AgentPolicy.
             calc_intent = arithmetic_intent(text)
+            # Explicit public-page requests must not be sent to tool-free conversation.
+            research_intent = bool(self.research_factory is not None and re.search(
+                r"^\s*(?:consulta|consulta-me|l[eê]|abre|analisa|visita|read|open|visit|check)\s+https://",
+                text, re.I))
             # DELIVERY-01: per-message language hint appended at the END of the unchanged persona (the 2B model
             # answered "What is 23 times 19?" in Portuguese in INT01 B3 runs 4-6). Ambiguous text: no hint.
             lang = detect_language(text)
             hint = HINT[lang] if lang else ""
             if (self.router is not None and self.direct is not None and not mem_intent and not doc_intent
-                    and not calc_intent and self.router(text, tuple(history)) == "conversa"):
+                    and not calc_intent and not research_intent and self.router(text, tuple(history)) == "conversa"):
                 base = getattr(self.direct, "system_prompt", None)
                 swap = base is not None and (memory is not None or hint)
                 if swap:                                 # same persona + this turn's recalled memory/language hint
@@ -256,6 +260,10 @@ class ToolChatAdapter:
                                                  text, re.I))
             first_note = (CALC_RETRY_NOTE + " Responde apenas com o resultado numérico." + hint
                           if concise_calc else hint)
+            if research_intent:
+                first_note += (" INSTRUÇÃO DO ANFITRIÃO: consulta a página pedida com web_read, "
+                               "usando a referência U1. Não inventes fontes nem respondas como se tivesses lido "
+                               "a página sem uma leitura efectiva.")
             session, result = run_session(first_note, history)
             receipts = tuple(getattr(session, "receipts", ()) or ())
             calc_retry = False
@@ -274,7 +282,7 @@ class ToolChatAdapter:
             self._last = {"completion": result.completion, "sources": [s.get("final_url") for s in result.sources],
                           "tools": [o.tool for o in result.outcomes], "halted": result.halted, "flags": result.flags,
                           "tool_calls": len(log), "route": "ferramentas" if self.router is not None else None,
-                          "pre_route": "aritmética" if calc_intent else None,
+                          "pre_route": "pesquisa" if research_intent else ("aritmética" if calc_intent else None),
                           "calc_retry": calc_retry, "language_hint": lang,
                           "receipts": [{"seq": r.sequence, "tool": r.tool, "status": r.status, "executed": r.executed,
                                         "binding": r.binding} for r in receipts][:12],
@@ -284,6 +292,10 @@ class ToolChatAdapter:
                           "route_s": getattr(self.router, "last", {}).get("seconds") if self.router is not None else None}
             self._phase, self._since = "Resposta concluída", self._clock()
             out = result.text.strip()
+            if research_intent and not getattr(session.research, "sources", {}):
+                out = ("Não consegui consultar a página pedida. Nenhuma fonte foi lida nesta resposta; "
+                       "não posso apresentar uma resposta como verificada.")
+                self._last["flags"] = list(self._last["flags"]) + ["RESEARCH_NOT_READ"]
             if self.post_check is not None:              # host annotations (sources, integrity) from tool records
                 clean = getattr(self.post_check, "clean", None)
                 if callable(clean):                        # remove model lines imitating host labels first
