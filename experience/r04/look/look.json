@@ -1,0 +1,11 @@
+{
+  "author": "RIGHTWARE",
+  "description": "JARVIS — Issa Personal Edition. Campo de presença mineral reactivo ao áudio e aos estados nativos.",
+  "entry": "index.html",
+  "format": "dodaios-look/1",
+  "id": "rightware-presence",
+  "license": "Apache-2.0",
+  "name": "JARVIS — RIGHTWARE Presence",
+  "preview": "preview.svg",
+  "version": "1.0.0"
+}
