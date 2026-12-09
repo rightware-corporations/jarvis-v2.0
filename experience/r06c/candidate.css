@@ -1,0 +1,21 @@
+/* R06-C candidate — browser-session presentation, no native logic changes.
+   Use after selecting a non-winter Design through native settings. */
+html {
+  --rw-obsidian: #080b10;
+  --rw-graphite: #111820;
+  --rw-mineral: #a5d6c3;
+  --rw-titanium: #cdd5da;
+}
+body { -webkit-font-smoothing: antialiased; }
+[data-winter-composer="true"] {
+  border-color: #35444b !important;
+  box-shadow: 0 0 0 1px #35444b, 0 14px 38px #0004 !important;
+}
+[data-testid="winter-composer-ice"][aria-hidden="true"],
+.winter-composer-ice[aria-hidden="true"] { display: none !important; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-winter-composer="true"] { transition: border-color 160ms ease, box-shadow 160ms ease; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-winter-composer="true"] { transition: none !important; }
+}
