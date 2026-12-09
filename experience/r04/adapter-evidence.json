@@ -1,0 +1,23 @@
+{
+  "test_type": "isolated JS mock parent; not browser/native installation",
+  "passed": 17,
+  "tests": [
+    "ready exact",
+    "reject nonparent",
+    "init",
+    "input only",
+    "output clamp",
+    "reject invalid levels",
+    "state thinking",
+    "state idle",
+    "state connecting",
+    "state paused",
+    "state error",
+    "state executing",
+    "state speaking",
+    "state authorization",
+    "state listening",
+    "state offline",
+    "dispose"
+  ]
+}
