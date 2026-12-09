@@ -1,0 +1,34 @@
+/* RIGHTWARE JARVIS — reversible presentation layer; no application logic. */
+:root, html.dark, html[data-theme="dark"], body.dark {
+  --background: 218 34% 5% !important;
+  --foreground: 203 15% 83% !important;
+  --card: 210 31% 10% !important;
+  --card-foreground: 203 15% 83% !important;
+  --popover: 210 31% 10% !important;
+  --popover-foreground: 203 15% 83% !important;
+  --primary: 155 37% 74% !important;
+  --primary-foreground: 218 34% 5% !important;
+  --secondary: 210 25% 15% !important;
+  --secondary-foreground: 203 15% 83% !important;
+  --muted: 210 23% 14% !important;
+  --muted-foreground: 200 12% 66% !important;
+  --accent: 155 37% 74% !important;
+  --accent-foreground: 218 34% 5% !important;
+  --border: 205 19% 24% !important;
+  --input: 205 19% 24% !important;
+  --ring: 155 37% 74% !important;
+  --destructive: 356 69% 78% !important;
+  --destructive-foreground: 218 34% 5% !important;
+  color-scheme: dark;
+}
+html, body { background-color: #080b10; }
+body { -webkit-font-smoothing: antialiased; }
+::selection { background: #a5d6c3; color: #080b10; }
+/* Observed decorative-only upstream element, aria-hidden=true. */
+[data-testid="winter-composer-ice"][aria-hidden="true"],
+.winter-composer-ice[aria-hidden="true"] { display: none !important; }
+/* Keep native focus/controls; never hide permission or operational surfaces. */
+:focus-visible { outline-color: #a5d6c3; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
