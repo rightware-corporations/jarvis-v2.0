@@ -1,0 +1,31 @@
+{
+  "mission": "JRV-EXP-R06-B",
+  "timestamp_utc": "2026-12-09T14:18:30Z",
+  "source": "operator-provided Codespace terminal output",
+  "version": "6.1.1",
+  "runtime": {
+    "host": "127.0.0.1",
+    "port": 47821,
+    "pid": 132056
+  },
+  "baseline_commit": "b6a16e11b8d586abcb5bbd89071c69ec7c6c80b3",
+  "hashes": {
+    "index.html": "93d4153b4bd97b2d34516155893c5225aaeeb1e55713f3c6cfae43899f2f743c",
+    "m/index.html": "7a241967b6f07b4a01463489697a21473d31fba2d3decaa392d06ab936e65c1f",
+    "assets/rw-jarvis-visual.css": "bd2b0e7457192f69082ffcdf8c69469e5f008dbada99ed68dff304934f0dc1ed",
+    "assets/rw-jarvis.svg": "76ce90f5b389a3dc74016cee909e568aeca5b5a16d422565b6d5ab22d90a5de2",
+    "assets/index-DGWJYwOn.js": "aeca5dbcb80daba3d5e1141adee7e3964bf6ca35f10c343ca5b6cfce232b2530",
+    "assets/index-Ud85PiV1.css": "db79f1c613a6cd99b8434bc3e43f2d7fbba8c7689df037b43c7929ee38dea8d3"
+  },
+  "matched": 6,
+  "total": 6,
+  "look_registration": "PASS",
+  "mcp_pid_presence": {
+    "core": 135790,
+    "finance": 135791
+  },
+  "mcp_functional_test": "NOT_RUN_BY_B",
+  "browser_smoke": "NOT_RUN",
+  "post_restart": "PASS",
+  "operator_log": "POST-RESTART-UHY5HJ.txt"
+}
