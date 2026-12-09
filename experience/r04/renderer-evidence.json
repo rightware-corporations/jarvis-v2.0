@@ -1,0 +1,4 @@
+[
+  {"viewport":"1440x900","reduced_motion":false,"state_checks":10,"level_validation":"PASS","decay":"PASS","overflow":"PASS","page_errors":0,"http_requests":0,"destroy":"PASS"},
+  {"viewport":"390x844","reduced_motion":true,"state_checks":10,"level_validation":"PASS","decay":"PASS","overflow":"PASS","page_errors":0,"http_requests":0,"destroy":"PASS"}
+]
