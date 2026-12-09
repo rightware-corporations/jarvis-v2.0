@@ -57,8 +57,21 @@ def make_entry(data, entry):
     require(all(x in check.refs for x in parser.refs),"native resource changed")
     return text.encode("utf-8")
 
+def self_test():
+    for entry,prefix in (("index.html","/assets/"),("index.html","./assets/"),("m/index.html","../assets/"),("m/index.html","/assets/")):
+        raw=('<!doctype html><html><head><title>Original</title><script type="module" src="'+prefix+'app.js"></script><link rel="stylesheet" href="'+prefix+'app.css"></head><body><div id="root"></div></body></html>').encode()
+        result=make_entry(raw,entry).decode()
+        require("JARVIS — Issa Personal Edition" in result,"title")
+        require(prefix+"rw-jarvis-visual.css" in result,"asset prefix")
+        require('<div id="root"></div>' in result and prefix+"app.js" in result,"native markup")
+        try: make_entry(result.encode(),entry)
+        except RuntimeError: pass
+        else: raise RuntimeError("duplicate overlay was accepted")
+    print("ENTRY_FIXTURES: PASS (4)")
 def main():
-    p=argparse.ArgumentParser(); p.add_argument("action",choices=["apply","rollback"]); p.add_argument("--backup",type=Path);args=p.parse_args()
+    p=argparse.ArgumentParser(); p.add_argument("action",choices=["apply","rollback","self-test"]); p.add_argument("--backup",type=Path);args=p.parse_args()
+    if args.action=="self-test": self_test();return
+    self_test()
     d=distribution("dodaios");require(d.version=="6.1.1","installed release mismatch")
     root=Path(d.locate_file("dodaios/ui/web/dist/index.html")).resolve().parent
     require(root.is_dir() and root.is_relative_to(Path(os.sys.prefix).resolve()),"unexpected dist location")
@@ -91,7 +104,11 @@ def main():
     entries={}
     for name in ("index.html","m/index.html"):
         path=root/name; old=path.read_bytes()
-        entries[name]=(old,make_entry(old,name),stat.S_IMODE(path.stat().st_mode))
+        try: new=make_entry(old,name)
+        except RuntimeError as exc:
+            if name=="index.html": raise
+            print("MOBILE_ENTRY_SKIPPED:",str(exc));continue
+        entries[name]=(old,new,stat.S_IMODE(path.stat().st_mode))
     home=Path.home()/".rightware/rescue/experience-delivery"
     home.mkdir(parents=True,exist_ok=True)
     backup=Path(tempfile.mkdtemp(prefix="r06-backup-",dir=home))
@@ -104,8 +121,8 @@ def main():
     try:
         for name,data in assets.items():
             path=root/"assets"/name
-            with path.open("xb") as f: f.write(data)
-            written.append(path)
+            with path.open("xb") as f:
+                written.append(path);f.write(data)
             os.chmod(path,0o644)
         for name,(old,new,mode) in entries.items(): atomic(root/name,new,mode)
         for name,(_,new,_) in entries.items(): require(digest((root/name).read_bytes())==digest(new),"write verification")
