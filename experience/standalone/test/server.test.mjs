@@ -13,7 +13,7 @@ test('isolated dev server: files, native link, deny writes and unlisted routes',
   });
   const r=await fetch(origin);assert.equal(r.status,200);assert.match(await r.text(),/Issa Personal Edition/);
   assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);
-  for(const path of ['/app.js','/styles.css','/favicon.svg'])assert.equal((await fetch(origin+path)).status,200);
+  for(const path of ['/app.js','/styles.css','/favicon.svg','/workspace-model.mjs'])assert.equal((await fetch(origin+path)).status,200);
   const c=await (await fetch(origin+'/config.json')).json();assert.equal(c.connected,false);assert.equal(c.nativeOrigin,'https://example.invalid');
   assert.equal((await fetch(origin+'/api/chat',{method:'POST'})).status,405);
   assert.equal((await fetch(origin+'/api/chat')).status,404);

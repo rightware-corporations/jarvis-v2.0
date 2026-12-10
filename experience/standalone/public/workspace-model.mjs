@@ -1,0 +1,20 @@
+// Pure local workspace model. No runtime calls or persistent storage.
+export function createWorkspace(limit=3){
+ if(!Number.isInteger(limit)||limit<1)throw new TypeError('limit');
+ const spaces=new Map();
+ const space=id=>{if(!spaces.has(id))spaces.set(id,[]);return spaces.get(id)};
+ const snapshot=id=>space(id).map(x=>({...x}));
+ return Object.freeze({
+  open(id,key){const s=space(id);let existing=s.find(x=>x.key===key);
+   if(existing){existing.minimized=false; s.splice(s.indexOf(existing),1);s.push(existing);return true}
+   if(s.length>=limit)return false;
+   s.push({key,minimized:false});return true},
+  close(id,key){const s=space(id),i=s.findIndex(x=>x.key===key);if(i>=0)s.splice(i,1);return i>=0},
+  toggle(id,key){const x=space(id).find(x=>x.key===key);if(!x)return false;x.minimized=!x.minimized;return true},
+  snapshot
+ });
+}
+export function formatDraft(title,body){
+ if(typeof title!=='string'||typeof body!=='string')throw new TypeError('draft');
+ return body.trim()?title+'\n\n'+body.trim():'';
+}
