@@ -2,11 +2,13 @@ import {createWorkspace,formatDraft} from './workspace-model.mjs';
 import {mountPresence} from './presence-engine.mjs';
 import {createIcon} from './icons.mjs';
 import {createConversations,splitMessage} from './conversation-model.mjs';
+import {mountVoice} from './voice-ui.mjs';
 'use strict';
 const $=s=>document.querySelector(s);
 const environments=[
  {id:'presence',name:'Presença',icon:'◈',description:'O espaço pessoal do Issa.'},
  {id:'conversation',name:'Conversar',icon:'chat',description:'Diálogo e preparação de pedidos, nesta sessão local.'},
+ {id:'voice',name:'Voz',icon:'mic',description:'Presença reactiva ao sinal local do microfone, mediante autorização.'},
  {id:'workspace',name:'Projectos',icon:'▤',kicker:'SPATIAL INTELLIGENCE',title:'Espaço de trabalho',description:'Organiza pedidos de trabalho, projectos e documentos.',cards:[['▤','Projectos','Organizar, acompanhar e analisar projectos.'],['▧','Documentos','Preparar pedidos de leitura, análise e criação.'],['▦','Planeamento','Estruturar objectivos, etapas e decisões.'],['⌘','Contexto','Reunir instruções para uma sessão de trabalho.']]},
  {id:'intelligence',name:'Investigação',icon:'◎',kicker:'INTELLIGENCE',title:'Explorar e compreender',description:'Prepara investigações e análises para o assistente.',cards:[['◎','Internet','Pesquisa e síntese de fontes.'],['◇','Finanças','Mercados, câmbios e cálculos de risco.'],['≋','Análise','Interpretação de informação e comparação.'],['▧','Relatórios','Organização de conclusões e referências.']]},
  {id:'operations',name:'Operações',icon:'⌘',kicker:'OPERATIONAL INTELLIGENCE',title:'Centro de operações',description:'As operações e autorizações reais continuarão no motor existente.',cards:[['⌘','Tarefas','Estado não ligado; abre o ambiente operacional.'],['◇','Autorizações','As decisões reais são apresentadas pelo runtime.'],['▤','Resultados','Não existem resultados carregados nesta interface.'],['◎','Agentes','Gestão nativa ainda não ligada.']]},
@@ -14,7 +16,7 @@ const environments=[
  {id:'applications',name:'Aplicações',icon:'▦',kicker:'APPLICATION HUB',title:'Aplicações e capacidades',description:'As aplicações, skills e ferramentas permanecem no runtime operacional.',cards:[['▦','Aplicações','Acesso através da interface nativa.'],['◎','Ferramentas','Descoberta e execução pelo assistente operacional.']]},
  {id:'system',name:'Sistema',icon:'⚙',kicker:'EXPERIENCE SETTINGS',title:'Preferências da experiência',description:'Configuração visual local; não altera permissões nem fornecedores.',cards:[['≋','Movimento','Utiliza o controlo de movimento da navegação.'],['◈','Identidade','JARVIS — Issa Personal Edition.'],['◇','Integração','Sem sessão de motor nesta interface.'],['⌘','Administração','Os controlos efectivos permanecem na aplicação original.']]}
 ];
-let current='presence',nativeOrigin=null,presenceController=null,focusMode=false;
+let current='presence',nativeOrigin=null,presenceController=null,voiceController=null,focusMode=false;
 const drafts=new Map();
 const conversations=createConversations();
 const windows=createWorkspace(3);
@@ -33,7 +35,7 @@ async function copy(el,status){if(!el.value.trim()){status.textContent='Escreve 
 function startOrb(){const svg=$('#orb');if(!svg)return;presenceController=mountPresence(svg,{reduced,compact:matchMedia('(max-width:600px)').matches})}
 function stopOrb(){presenceController?.destroy();presenceController=null}
 function render(id){
- stopOrb();current=id;
+ voiceController?.destroy();voiceController=null;stopOrb();current=id;
  const env=environments.find(x=>x.id===id)||environments[0];current=env.id;document.documentElement.dataset.environment=current;
  const v=$('#view');v.replaceChildren();v.classList.remove('view-enter');void v.offsetWidth;v.classList.add('view-enter');
  for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-current',b.dataset.view===current?'page':'false');
@@ -46,8 +48,11 @@ function render(id){
    if(incoming){const existing=conversations.current().draft;const next=[existing.trim(),incoming].filter(Boolean).join('\n\n');if(!conversations.setDraft(next)){$('#draft-status').textContent='O rascunho da conversa excede 4000 caracteres.';return}drafts.set('presence','')}
    navigate('conversation')
   });
-  for(const id of ['conversation','workspace','intelligence','operations'])$('#quick').append(navButton(environments.find(x=>x.id===id),true));
+  for(const id of ['conversation','voice','workspace','operations'])$('#quick').append(navButton(environments.find(x=>x.id===id),true));
   startOrb()
+ }else if(current==='voice'){
+  v.append($('#voice-template').content.cloneNode(true));for(let i=0;i<30;i++)$('#voice-meter').append(node('span','voice-bar'));
+  $('#voice-back').addEventListener('click',()=>navigate('conversation'));startOrb();voiceController=mountVoice($('#voice-space'),presenceController);
  }else if(current==='conversation'){
   v.append($('#conversation-template').content.cloneNode(true));mountConversation();
  }else{
@@ -113,6 +118,7 @@ function mountConversation(){
  el.addEventListener('input',()=>{conversations.setDraft(el.value);$('#chat-count').textContent=el.value.length+'/4000'});
  $('#chat-new').addEventListener('click',()=>{if(!conversations.create()){status.textContent='Limite de 20 conversas locais.';return}refreshConversation();el.focus()});
  file.addEventListener('change',()=>{let added=0,rejected=0;for(const f of file.files){if(conversations.attach({name:f.name,size:f.size}))added++;else rejected++}file.value='';renderAttachments();status.textContent=added+' referência(s) local(is) adicionada(s).'+(rejected?' '+rejected+' rejeitada(s): limite, tamanho ou duplicação.':'')});
+ $('#chat-voice').addEventListener('click',()=>navigate('voice'));
  $('#chat-copy').addEventListener('click',()=>copy(el,status));
  $('#chat-form').addEventListener('submit',e=>{e.preventDefault();if(!conversations.addRequest()){status.textContent='Escreve um pedido ou cria outra conversa se atingiste o limite.';return}refreshConversation();status.textContent='Pedido guardado localmente. Não foi enviado ao motor.';el.focus()});
  $('#import-open').addEventListener('click',()=>{const d=$('#import-dialog');if(d.open)return;$('#import-text').value='';$('#import-status').textContent='';d.showModal();$('#import-text').focus()});

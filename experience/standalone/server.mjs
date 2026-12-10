@@ -14,6 +14,8 @@ const files=new Map([
   ['/presence-geometry.mjs',['presence-geometry.mjs','text/javascript; charset=utf-8']],
   ['/icons.mjs',['icons.mjs','text/javascript; charset=utf-8']],
   ['/conversation-model.mjs',['conversation-model.mjs','text/javascript; charset=utf-8']],
+  ['/voice-capture.mjs',['voice-capture.mjs','text/javascript; charset=utf-8']],
+  ['/voice-ui.mjs',['voice-ui.mjs','text/javascript; charset=utf-8']],
   ['/favicon.svg',['favicon.svg','image/svg+xml']]
 ]);
 function runtimeUrl(){
@@ -32,6 +34,7 @@ const headers={
   'Cache-Control':'no-store',
   'X-Content-Type-Options':'nosniff',
   'Referrer-Policy':'no-referrer',
+  'Permissions-Policy':'microphone=(self), camera=(), geolocation=()',
   'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
 };
 const server=http.createServer(async(req,res)=>{
