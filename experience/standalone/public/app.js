@@ -1,4 +1,6 @@
 import {createWorkspace,formatDraft} from './workspace-model.mjs';
+import {mountPresence} from './presence-engine.mjs';
+import {createIcon} from './icons.mjs';
 'use strict';
 const $=s=>document.querySelector(s);
 const environments=[
@@ -10,7 +12,7 @@ const environments=[
  {id:'applications',name:'Aplicações',icon:'▦',kicker:'APPLICATION HUB',title:'Aplicações e capacidades',description:'As aplicações, skills e ferramentas permanecem no runtime operacional.',cards:[['▦','Aplicações','Acesso através da interface nativa.'],['◎','Ferramentas','Descoberta e execução pelo assistente operacional.']]},
  {id:'system',name:'Sistema',icon:'⚙',kicker:'EXPERIENCE SETTINGS',title:'Preferências da experiência',description:'Configuração visual local; não altera permissões nem fornecedores.',cards:[['≋','Movimento','Utiliza o controlo de movimento da navegação.'],['◈','Identidade','JARVIS — Issa Personal Edition.'],['◇','Integração','Sem sessão de motor nesta interface.'],['⌘','Administração','Os controlos efectivos permanecem na aplicação original.']]}
 ];
-let current='presence',nativeOrigin=null,raf=0;
+let current='presence',nativeOrigin=null,presenceController=null,focusMode=false;
 const drafts=new Map();
 const windows=createWorkspace(3);
 const windowDrafts=new Map();
@@ -20,32 +22,22 @@ let reduced=media.matches;
 function node(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
 function link(el){if(!el)return;if(nativeOrigin){el.href=nativeOrigin+'/?view=chats';el.hidden=false}else{el.removeAttribute('href');el.hidden=true}}
 function links(){link($('#native-top'));link($('#native-context'));link($('.native-work'))}
-function icon(t){const x=node('span','nav-icon',t);x.setAttribute('aria-hidden','true');return x}
+const icon=createIcon;
 function navButton(env,quick=false){const b=node('button',quick?'':'rail-button');b.type='button';b.append(icon(env.icon),node('span','',env.name));if(quick)b.append(node('span','arrow','↗'));else{b.dataset.view=env.id;b.setAttribute('aria-current',env.id===current?'page':'false')}b.addEventListener('click',()=>navigate(env.id));return b}
 function navigate(id){if(!environments.some(x=>x.id===id))id='presence';if(location.hash==='#'+id)render(id);else location.hash=id}
 function saveDraft(id,el){el.value=drafts.get(id)||'';el.addEventListener('input',()=>drafts.set(id,el.value))}
 async function copy(el,status){if(!el.value.trim()){status.textContent='Escreve primeiro um pedido.';el.focus();return}try{await navigator.clipboard.writeText(el.value);status.textContent='Pedido copiado. Cola-o no JARVIS operacional.'}catch{el.focus();el.select();status.textContent='Seleccionado. Pressiona Ctrl+C para copiar.'}}
-function drawOrb(svg,now=0){
- const t=reduced?0:now/10000;
- for(let i=0;i<24;i++){const k=i/23,pts=[];for(let j=0;j<=96;j++){const a=j/96*Math.PI*2;const r=127*(.78+k*.30)*(1+.13*Math.sin(3*a+k*2.5+t)+.07*Math.cos(5*a-k*2+t*.7));pts.push((j?'L':'M')+(250+Math.cos(a)*r+12*Math.sin(2*a+k)).toFixed(2)+' '+(145+Math.sin(a)*r*.51+14*Math.cos(3*a+k)).toFixed(2))}svg.children[i].setAttribute('d',pts.join(' ')+' Z')}
-}
-function startOrb(){
- const svg=$('#orb');if(!svg)return;
- for(let i=0;i<24;i++){const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('fill','none');p.setAttribute('stroke','#a5d6c3');p.setAttribute('stroke-width',i%5===0?'1.2':'.65');p.setAttribute('opacity',String(.18+i/23*.5));svg.append(p)}
- drawOrb(svg);let last=0;
- function frame(now){if(document.hidden||reduced||!svg.isConnected){raf=0;return}if(now-last>=33){drawOrb(svg,now);last=now}raf=requestAnimationFrame(frame)}
- if(!reduced&&!document.hidden)raf=requestAnimationFrame(frame)
-}
-function stopOrb(){if(raf)cancelAnimationFrame(raf);raf=0}
+function startOrb(){const svg=$('#orb');if(!svg)return;presenceController=mountPresence(svg,{reduced,compact:matchMedia('(max-width:600px)').matches})}
+function stopOrb(){presenceController?.destroy();presenceController=null}
 function render(id){
  stopOrb();current=id;
- const env=environments.find(x=>x.id===id)||environments[0];current=env.id;
- const v=$('#view');v.replaceChildren();
+ const env=environments.find(x=>x.id===id)||environments[0];current=env.id;document.documentElement.dataset.environment=current;
+ const v=$('#view');v.replaceChildren();v.classList.remove('view-enter');void v.offsetWidth;v.classList.add('view-enter');
  for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-current',b.dataset.view===current?'page':'false');
  $('#context-copy').textContent=env.description;
  if(current==='presence'){
   v.append($('#presence-template').content.cloneNode(true));
-  const el=$('#draft');saveDraft('presence',el);
+  const el=$('#draft');saveDraft('presence',el);const counter=()=>{$('#draft-count').textContent=el.value.length+'/4000'};el.addEventListener('input',counter);counter();
   $('#composer').addEventListener('submit',e=>{e.preventDefault();copy(el,$('#draft-status'))});
   for(const id of ['workspace','intelligence','operations','memory'])$('#quick').append(navButton(environments.find(x=>x.id===id),true));
   startOrb()
@@ -73,14 +65,15 @@ function renderWindows(env){
  if(!state.length){list.append(node('p','empty-windows','Abre um módulo acima para preparar um pedido contextual.'));return}
  for(const w of state){
   const [ic,title,desc]=env.cards[w.key],key=env.id+':'+w.key;
-  const panel=node('article','local-window');panel.dataset.window=String(w.key);
+  const panel=node('article','local-window');panel.dataset.window=String(w.key);if(w.expanded)panel.classList.add('expanded-window');
   const head=node('header','window-head');
   const name=node('div','window-name');name.append(icon(ic),node('strong','',title));
   const controls=node('div','window-controls');
   const toggle=node('button','utility',w.minimized?'+':'−');toggle.type='button';toggle.dataset.windowAction=key+':toggle';toggle.setAttribute('aria-label',(w.minimized?'Expandir ':'Minimizar ')+title);toggle.setAttribute('aria-expanded',String(!w.minimized));
   toggle.addEventListener('click',()=>{windows.toggle(env.id,w.key);renderWindows(env)});
   const close=node('button','utility','×');close.type='button';close.dataset.windowAction=key+':close';close.setAttribute('aria-label','Fechar '+title);close.addEventListener('click',()=>{windows.close(env.id,w.key);renderWindows(env);$('#window-status').textContent=title+' fechado. Rascunho mantido nesta sessão.'});
-  controls.append(toggle,close);head.append(name,controls);panel.append(head);
+  const expand=node('button','utility window-expand');expand.type='button';expand.append(icon('expand'));expand.setAttribute('aria-label',(w.expanded?'Restaurar ':'Expandir janela ')+title);expand.setAttribute('aria-pressed',String(w.expanded));expand.dataset.windowAction=key+':expand';expand.addEventListener('click',()=>{windows.expand(env.id,w.key);renderWindows(env)});
+  controls.append(toggle,expand,close);head.append(name,controls);panel.append(head);
   if(!w.minimized){
    const content=node('div','window-content');content.append(node('p','',desc),node('small','window-tag','SEM DADOS DO MOTOR · RASCUNHO LOCAL'));
    const label=node('label','sr-only','Instruções para '+title);const area=node('textarea');area.id='local-'+env.id+'-'+w.key;label.htmlFor=area.id;area.rows=3;area.maxLength=4000;area.placeholder='O que pretendes fazer?';area.value=windowDrafts.get(key)||'';
@@ -106,15 +99,18 @@ function filterCommands(){
  }
  if(!box.childElementCount)box.append(node('p','empty-windows','Nenhum ambiente encontrado.'))
 }
-$('#command-open').addEventListener('click',()=>{$('#command-filter').value='';filterCommands();command.showModal();$('#command-filter').focus()});
+$('#command-open').addEventListener('click',()=>{if(command.open)return;$('#command-filter').value='';filterCommands();command.showModal();$('#command-filter').focus()});
 $('#command-close').addEventListener('click',()=>command.close());
 $('#command-filter').addEventListener('input',filterCommands);
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!command.open){e.preventDefault();$('#command-open').click()}});
-function motion(value){manualReduced=value;reduced=manualReduced||media.matches;document.documentElement.dataset.motion=reduced?'off':'on';$('#motion').setAttribute('aria-pressed',String(reduced));stopOrb();const svg=$('#orb');if(svg){svg.replaceChildren();startOrb()}}
+function motion(value){manualReduced=value;reduced=manualReduced||media.matches;document.documentElement.dataset.motion=reduced?'off':'on';$('#motion').setAttribute('aria-pressed',String(reduced));presenceController?.setReduced(reduced)}
+function setFocus(value){focusMode=Boolean(value);document.documentElement.dataset.focus=focusMode?'on':'off';$('#focus-mode').setAttribute('aria-pressed',String(focusMode));$('#focus-mode span:last-child').textContent=focusMode?'Restaurar':'Concentrar'}
+$('#focus-mode .focus-icon').replaceChildren(icon('focus'));
+$('#focus-mode').addEventListener('click',()=>setFocus(!focusMode));
 for(const env of environments)$('#nav-items').append(navButton(env));
 $('#motion').addEventListener('click',()=>motion(!manualReduced));
 media.addEventListener('change',()=>motion(manualReduced));
-document.addEventListener('visibilitychange',()=>{stopOrb();const svg=$('#orb');if(svg&&!document.hidden){svg.replaceChildren();startOrb()}});
+
 window.addEventListener('hashchange',()=>render(location.hash.slice(1)));
 render(location.hash.slice(1)||'presence');motion(false);
 fetch('/config.json',{credentials:'omit',cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{

@@ -10,6 +10,9 @@ const files=new Map([
   ['/styles.css',['styles.css','text/css; charset=utf-8']],
   ['/app.js',['app.js','text/javascript; charset=utf-8']],
   ['/workspace-model.mjs',['workspace-model.mjs','text/javascript; charset=utf-8']],
+  ['/presence-engine.mjs',['presence-engine.mjs','text/javascript; charset=utf-8']],
+  ['/presence-geometry.mjs',['presence-geometry.mjs','text/javascript; charset=utf-8']],
+  ['/icons.mjs',['icons.mjs','text/javascript; charset=utf-8']],
   ['/favicon.svg',['favicon.svg','image/svg+xml']]
 ]);
 function runtimeUrl(){

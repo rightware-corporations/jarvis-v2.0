@@ -8,9 +8,10 @@ export function createWorkspace(limit=3){
   open(id,key){const s=space(id);let existing=s.find(x=>x.key===key);
    if(existing){existing.minimized=false; s.splice(s.indexOf(existing),1);s.push(existing);return true}
    if(s.length>=limit)return false;
-   s.push({key,minimized:false});return true},
+   s.push({key,minimized:false,expanded:false});return true},
   close(id,key){const s=space(id),i=s.findIndex(x=>x.key===key);if(i>=0)s.splice(i,1);return i>=0},
-  toggle(id,key){const x=space(id).find(x=>x.key===key);if(!x)return false;x.minimized=!x.minimized;return true},
+  toggle(id,key){const x=space(id).find(x=>x.key===key);if(!x)return false;x.minimized=!x.minimized;if(x.minimized)x.expanded=false;return true},
+  expand(id,key){const s=space(id),x=s.find(w=>w.key===key);if(!x)return false;const next=!x.expanded;s.forEach(w=>w.expanded=false);x.expanded=next;if(next)x.minimized=false;return true},
   snapshot
  });
 }

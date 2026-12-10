@@ -10,3 +10,5 @@ test('minimize, reopen, close, immutable snapshots',()=>{
 test('draft formatting and empty input',()=>{
  assert.equal(formatDraft('Projectos','  Rever plano  '),'Projectos\n\nRever plano');assert.equal(formatDraft('Projectos','  '),'');assert.throws(()=>formatDraft(null,'x'))
 });
+
+test('single expanded window per space and minimization clears expansion',()=>{const w=createWorkspace();w.open('a',0);w.open('a',1);assert.equal(w.expand('a',0),true);assert.equal(w.snapshot('a')[0].expanded,true);w.expand('a',1);assert.equal(w.snapshot('a')[0].expanded,false);assert.equal(w.snapshot('a')[1].expanded,true);w.toggle('a',1);assert.equal(w.snapshot('a')[1].expanded,false);assert.equal(w.expand('a',9),false)});
