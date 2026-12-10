@@ -1,4 +1,4 @@
-# JARVIS — Issa Personal Edition | Experience DEV 0.3
+# JARVIS — Issa Personal Edition | Experience DEV 0.4
 
 Independent, responsive, vanilla HTML/CSS/JS frontend. Node built-ins only; no npm install, no packages or lockfile changes. Run npm test, then npm run dev. Port 5173, loopback, forward privately in Codespaces. Stop with Ctrl+C in the DEV terminal only.
 
@@ -7,3 +7,5 @@ Implemented: local spatial windows (open/minimize/close, per-environment memory 
 Not yet integrated: direct conversation, streaming, voice, actual project/document data, memory, tool/agent calls, operational statuses, permissions. Existing native frontend remains operational. No proxy/auth bypass, direct backend changes, MCP/skill changes, or deployment. Next: verify native public route contracts with Front A and design a supported authentication/session integration before connecting. This dev preview is not a client-ready delivery. The source recovery blocker persists.
 
 DEV 0.3: projected filament geometry with ambient motion and pointer/touch parallax (not real voice), dedicated SVG icon set, focus mode, environment-specific backgrounds, window expansion, draft character count. Local-only development; mobile compact geometry and reduced motion. No required operator testing during this visual build phase; tests are kept for later use.
+
+DEV 0.4: local conversation threads, request journal, attachment metadata only (no reading or upload), manually imported replies with plain text and fenced code, message copy, Presence-to-dialogue transition. Up to 20 threads, 100 entries per thread, 5 references per draft, 20 MiB per referenced file; state clears on reload. Not a connected chat or an actual assistant response. No localStorage or server writes. No fake model execution.

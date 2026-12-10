@@ -13,6 +13,7 @@ const files=new Map([
   ['/presence-engine.mjs',['presence-engine.mjs','text/javascript; charset=utf-8']],
   ['/presence-geometry.mjs',['presence-geometry.mjs','text/javascript; charset=utf-8']],
   ['/icons.mjs',['icons.mjs','text/javascript; charset=utf-8']],
+  ['/conversation-model.mjs',['conversation-model.mjs','text/javascript; charset=utf-8']],
   ['/favicon.svg',['favicon.svg','image/svg+xml']]
 ]);
 function runtimeUrl(){

@@ -1,10 +1,12 @@
 import {createWorkspace,formatDraft} from './workspace-model.mjs';
 import {mountPresence} from './presence-engine.mjs';
 import {createIcon} from './icons.mjs';
+import {createConversations,splitMessage} from './conversation-model.mjs';
 'use strict';
 const $=s=>document.querySelector(s);
 const environments=[
  {id:'presence',name:'Presença',icon:'◈',description:'O espaço pessoal do Issa.'},
+ {id:'conversation',name:'Conversar',icon:'chat',description:'Diálogo e preparação de pedidos, nesta sessão local.'},
  {id:'workspace',name:'Projectos',icon:'▤',kicker:'SPATIAL INTELLIGENCE',title:'Espaço de trabalho',description:'Organiza pedidos de trabalho, projectos e documentos.',cards:[['▤','Projectos','Organizar, acompanhar e analisar projectos.'],['▧','Documentos','Preparar pedidos de leitura, análise e criação.'],['▦','Planeamento','Estruturar objectivos, etapas e decisões.'],['⌘','Contexto','Reunir instruções para uma sessão de trabalho.']]},
  {id:'intelligence',name:'Investigação',icon:'◎',kicker:'INTELLIGENCE',title:'Explorar e compreender',description:'Prepara investigações e análises para o assistente.',cards:[['◎','Internet','Pesquisa e síntese de fontes.'],['◇','Finanças','Mercados, câmbios e cálculos de risco.'],['≋','Análise','Interpretação de informação e comparação.'],['▧','Relatórios','Organização de conclusões e referências.']]},
  {id:'operations',name:'Operações',icon:'⌘',kicker:'OPERATIONAL INTELLIGENCE',title:'Centro de operações',description:'As operações e autorizações reais continuarão no motor existente.',cards:[['⌘','Tarefas','Estado não ligado; abre o ambiente operacional.'],['◇','Autorizações','As decisões reais são apresentadas pelo runtime.'],['▤','Resultados','Não existem resultados carregados nesta interface.'],['◎','Agentes','Gestão nativa ainda não ligada.']]},
@@ -14,6 +16,7 @@ const environments=[
 ];
 let current='presence',nativeOrigin=null,presenceController=null,focusMode=false;
 const drafts=new Map();
+const conversations=createConversations();
 const windows=createWorkspace(3);
 const windowDrafts=new Map();
 let manualReduced=false;
@@ -21,7 +24,7 @@ const media=matchMedia('(prefers-reduced-motion: reduce)');
 let reduced=media.matches;
 function node(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
 function link(el){if(!el)return;if(nativeOrigin){el.href=nativeOrigin+'/?view=chats';el.hidden=false}else{el.removeAttribute('href');el.hidden=true}}
-function links(){link($('#native-top'));link($('#native-context'));link($('.native-work'))}
+function links(){link($('#native-top'));link($('#native-context'));link($('.native-work'));link($('#native-chat'))}
 const icon=createIcon;
 function navButton(env,quick=false){const b=node('button',quick?'':'rail-button');b.type='button';b.append(icon(env.icon),node('span','',env.name));if(quick)b.append(node('span','arrow','↗'));else{b.dataset.view=env.id;b.setAttribute('aria-current',env.id===current?'page':'false')}b.addEventListener('click',()=>navigate(env.id));return b}
 function navigate(id){if(!environments.some(x=>x.id===id))id='presence';if(location.hash==='#'+id)render(id);else location.hash=id}
@@ -38,9 +41,15 @@ function render(id){
  if(current==='presence'){
   v.append($('#presence-template').content.cloneNode(true));
   const el=$('#draft');saveDraft('presence',el);const counter=()=>{$('#draft-count').textContent=el.value.length+'/4000'};el.addEventListener('input',counter);counter();
-  $('#composer').addEventListener('submit',e=>{e.preventDefault();copy(el,$('#draft-status'))});
-  for(const id of ['workspace','intelligence','operations','memory'])$('#quick').append(navButton(environments.find(x=>x.id===id),true));
+  $('#composer').addEventListener('submit',e=>{
+   e.preventDefault();const incoming=el.value.trim();
+   if(incoming){const existing=conversations.current().draft;const next=[existing.trim(),incoming].filter(Boolean).join('\n\n');if(!conversations.setDraft(next)){$('#draft-status').textContent='O rascunho da conversa excede 4000 caracteres.';return}drafts.set('presence','')}
+   navigate('conversation')
+  });
+  for(const id of ['conversation','workspace','intelligence','operations'])$('#quick').append(navButton(environments.find(x=>x.id===id),true));
   startOrb()
+ }else if(current==='conversation'){
+  v.append($('#conversation-template').content.cloneNode(true));mountConversation();
  }else{
   v.append($('#environment-template').content.cloneNode(true));
   $('#env-kicker').textContent=env.kicker;$('#env-title').textContent=env.title;$('#env-desc').textContent=env.description;
@@ -57,6 +66,61 @@ function render(id){
  }
  links();
 }
+function renderThreads(){
+ const list=$('#thread-list');list.replaceChildren();const active=conversations.current().id;
+ for(const t of conversations.list()){
+  const item=node('div','thread-row');const b=node('button','thread-button',t.title);b.type='button';b.setAttribute('aria-current',t.id===active?'page':'false');
+  b.addEventListener('click',()=>{conversations.select(t.id);refreshConversation()});
+  const del=node('button','utility thread-delete','×');del.type='button';del.setAttribute('aria-label','Apagar '+t.title);
+  del.addEventListener('click',()=>{if(!window.confirm('Apagar esta conversa local?'))return;conversations.remove(t.id);refreshConversation()});item.append(b,del);list.append(item)
+ }
+}
+function attachmentSize(size){return size<1024?size+' B':size<1048576?(size/1024).toFixed(1)+' KB':(size/1048576).toFixed(1)+' MB'}
+function renderAttachments(){
+ const list=$('#attachment-list');list.replaceChildren();
+ conversations.current().files.forEach((f,i)=>{
+  const chip=node('span','attachment-chip');chip.append(icon('▧'),node('span','attachment-name',f.name),node('small','',attachmentSize(f.size)));
+  const b=node('button','chip-remove','×');b.type='button';b.setAttribute('aria-label','Remover '+f.name);b.addEventListener('click',()=>{conversations.detach(i);renderAttachments()});chip.append(b);list.append(chip)
+ })
+}
+async function copyText(value,status){try{await navigator.clipboard.writeText(value);status.textContent='Texto copiado.'}catch{status.textContent='Não foi possível copiar automaticamente. Selecciona o texto manualmente.'}}
+function renderMessages(){
+ const list=$('#message-list');list.replaceChildren();const t=conversations.current();
+ if(!t.messages.length){const empty=node('div','chat-empty');empty.append(node('img'),node('h2','','O diálogo começa aqui.'),node('p','','Guarda pedidos localmente e importa respostas do JARVIS operacional, se necessário.'));empty.firstChild.src='/favicon.svg';empty.firstChild.alt='';list.append(empty);return}
+ for(const m of t.messages){
+  const imported=m.kind==='imported',article=node('article','message '+(imported?'message-imported':'message-request'));
+  const head=node('header','message-head');head.append(node('span','message-avatar',imported?'J':'I'),node('strong','',imported?'Resposta importada':'Issa'),node('small','message-label',imported?'COLADA MANUALMENTE':'PEDIDO LOCAL'));
+  article.append(head);
+  for(const part of splitMessage(m.body)){
+   if(part.kind==='code'){
+    const block=node('div','code-surface'),bar=node('div','code-head');bar.append(node('span','',part.language||'Código'));
+    const b=node('button','utility','Copiar');b.type='button';b.addEventListener('click',()=>copyText(part.text,$('#chat-status')));bar.append(b);
+    const pre=node('pre');pre.append(node('code','',part.text));block.append(bar,pre);article.append(block)
+   }else article.append(node('div','message-text',part.text))
+  }
+  if(m.files.length){const files=node('div','message-files');for(const f of m.files)files.append(node('span','attachment-chip',f.name+' · '+attachmentSize(f.size)));article.append(files)}
+  const foot=node('div','message-actions');const copyButton=node('button','utility','Copiar texto');copyButton.type='button';copyButton.addEventListener('click',()=>copyText(m.body,$('#chat-status')));foot.append(copyButton);article.append(foot);list.append(article)
+ }
+}
+function refreshConversation(){
+ const t=conversations.current();$('#conversation-title').textContent=t.title;
+ const el=$('#chat-draft');el.value=t.draft;$('#chat-count').textContent=el.value.length+'/4000';$('#chat-status').textContent='';
+ $('#import-open').disabled=!t.messages.some(m=>m.kind==='request');
+ renderThreads();renderMessages();renderAttachments()
+}
+function mountConversation(){
+ const el=$('#chat-draft'),status=$('#chat-status'),file=$('#chat-file');
+ el.addEventListener('input',()=>{conversations.setDraft(el.value);$('#chat-count').textContent=el.value.length+'/4000'});
+ $('#chat-new').addEventListener('click',()=>{if(!conversations.create()){status.textContent='Limite de 20 conversas locais.';return}refreshConversation();el.focus()});
+ file.addEventListener('change',()=>{let added=0,rejected=0;for(const f of file.files){if(conversations.attach({name:f.name,size:f.size}))added++;else rejected++}file.value='';renderAttachments();status.textContent=added+' referência(s) local(is) adicionada(s).'+(rejected?' '+rejected+' rejeitada(s): limite, tamanho ou duplicação.':'')});
+ $('#chat-copy').addEventListener('click',()=>copy(el,status));
+ $('#chat-form').addEventListener('submit',e=>{e.preventDefault();if(!conversations.addRequest()){status.textContent='Escreve um pedido ou cria outra conversa se atingiste o limite.';return}refreshConversation();status.textContent='Pedido guardado localmente. Não foi enviado ao motor.';el.focus()});
+ $('#import-open').addEventListener('click',()=>{const d=$('#import-dialog');if(d.open)return;$('#import-text').value='';$('#import-status').textContent='';d.showModal();$('#import-text').focus()});
+ refreshConversation()
+}
+$('#import-close').addEventListener('click',()=>$('#import-dialog').close());
+$('#import-save').addEventListener('click',()=>{if(current!=='conversation'){$('#import-dialog').close();return}if(!conversations.importReply($('#import-text').value)){$('#import-status').textContent='Resposta vazia, demasiado longa ou limite de mensagens atingido.';return}$('#import-dialog').close();refreshConversation();$('#chat-status').textContent='Resposta importada manualmente.'});
+window.addEventListener('hashchange',()=>{if($('#import-dialog').open)$('#import-dialog').close()});
 function renderWindows(env){
  const list=$('#window-list');if(!list)return;
  const focused=document.activeElement?.getAttribute('data-window-action');
