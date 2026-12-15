@@ -17,6 +17,7 @@ const environments=[
  {id:'applications',name:'Aplicações',icon:'▦',kicker:'APPLICATION HUB',title:'Aplicações e capacidades',description:'As aplicações, skills e ferramentas permanecem no runtime operacional.',cards:[['▦','Aplicações','Acesso através da interface nativa.'],['◎','Ferramentas','Descoberta e execução pelo assistente operacional.']]},
  {id:'system',name:'Sistema',icon:'⚙',kicker:'EXPERIENCE SETTINGS',title:'Preferências da experiência',description:'Configuração visual local; não altera permissões nem fornecedores.',cards:[['≋','Movimento','Utiliza o controlo de movimento da navegação.'],['◈','Identidade','JARVIS — Issa Personal Edition.'],['◇','Integração','Sem sessão de motor nesta interface.'],['⌘','Administração','Os controlos efectivos permanecem na aplicação original.']]}
 ];
+let rendered=false;
 let current='presence',nativeOrigin=null,presenceController=null,voiceController=null,focusMode=false;
 const drafts=new Map();
 const conversations=createConversations();
@@ -37,11 +38,17 @@ async function copy(el,status){if(!el.value.trim()){status.textContent='Escreve 
 function startOrb(){const svg=$('#orb');if(!svg)return;presenceController=mountPresence(svg,{reduced,compact:matchMedia('(max-width:600px)').matches})}
 function stopOrb(){presenceController?.destroy();presenceController=null}
 function render(id){
+ const previous=current;
  voiceController?.destroy();voiceController=null;stopOrb();current=id;
  const env=environments.find(x=>x.id===id)||environments[0];current=env.id;document.documentElement.dataset.environment=current;
- const v=$('#view');v.replaceChildren();v.classList.remove('view-enter');void v.offsetWidth;v.classList.add('view-enter');
+ const v=$('#view');v.replaceChildren();v.classList.remove('view-enter');
+ const from=environments.findIndex(x=>x.id===previous),to=environments.findIndex(x=>x.id===current);
+ v.dataset.direction=rendered&&to<from?'back':'forward';rendered=true;
+ void v.offsetWidth;v.classList.add('view-enter');
  for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-current',b.dataset.view===current?'page':'false');
  $('#context-copy').textContent=env.description;
+ $('#scene-name').textContent=env.name;
+ $('#scene-index').textContent=String(environments.indexOf(env)+1).padStart(2,'0')+' / '+String(environments.length).padStart(2,'0');
  if(current==='presence'){
   v.append($('#presence-template').content.cloneNode(true));
   const el=$('#draft');saveDraft('presence',el);const counter=()=>{$('#draft-count').textContent=el.value.length+'/4000'};el.addEventListener('input',counter);counter();
@@ -195,12 +202,13 @@ $('#command-open').addEventListener('click',()=>{if(command.open)return;$('#comm
 $('#command-close').addEventListener('click',()=>command.close());
 $('#command-filter').addEventListener('input',filterCommands);
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!command.open){e.preventDefault();$('#command-open').click()}});
-function motion(value){manualReduced=value;reduced=manualReduced||media.matches;document.documentElement.dataset.motion=reduced?'off':'on';$('#motion').setAttribute('aria-pressed',String(reduced));presenceController?.setReduced(reduced)}
+function motion(value){manualReduced=value;reduced=manualReduced||media.matches;document.documentElement.dataset.motion=reduced?'off':'on';$('#motion').setAttribute('aria-pressed',String(reduced));$('#motion-mobile').setAttribute('aria-pressed',String(reduced));presenceController?.setReduced(reduced)}
 function setFocus(value){focusMode=Boolean(value);document.documentElement.dataset.focus=focusMode?'on':'off';$('#focus-mode').setAttribute('aria-pressed',String(focusMode));$('#focus-mode span:last-child').textContent=focusMode?'Restaurar':'Concentrar'}
 $('#focus-mode .focus-icon').replaceChildren(icon('focus'));
 $('#focus-mode').addEventListener('click',()=>setFocus(!focusMode));
 for(const env of environments)$('#nav-items').append(navButton(env));
 $('#motion').addEventListener('click',()=>motion(!manualReduced));
+$('#motion-mobile').addEventListener('click',()=>motion(!manualReduced));
 media.addEventListener('change',()=>motion(manualReduced));
 
 window.addEventListener('hashchange',()=>render(location.hash.slice(1)));
