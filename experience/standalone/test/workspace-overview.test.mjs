@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createWorkspace} from '../public/workspace-model.mjs';
+test('overview and ordering preserve isolated workspaces',()=>{const w=createWorkspace();w.open('a',0);w.open('a',1);w.open('b',2);assert.equal(w.move('a',1,-1),true);assert.deepEqual(w.snapshot('a').map(x=>x.key),[1,0]);assert.equal(w.move('a',1,-1),false);const o=w.overview();o[0].windows[0].key=99;assert.equal(w.snapshot('a')[0].key,1);w.close('b',2);assert.equal(w.overview().length,1)});
