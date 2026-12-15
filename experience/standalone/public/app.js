@@ -2,6 +2,7 @@ import {createWorkspace,formatDraft} from './workspace-model.mjs';
 import {mountPresence} from './presence-engine.mjs';
 import {createIcon} from './icons.mjs';
 import {createConversations,splitMessage} from './conversation-model.mjs';
+import {createMissionPlanner} from './mission-model.mjs';
 import {mountVoice} from './voice-ui.mjs';
 'use strict';
 const $=s=>document.querySelector(s);
@@ -19,6 +20,7 @@ const environments=[
 let current='presence',nativeOrigin=null,presenceController=null,voiceController=null,focusMode=false;
 const drafts=new Map();
 const conversations=createConversations();
+const missions=createMissionPlanner();
 const windows=createWorkspace(3);
 const windowDrafts=new Map();
 let manualReduced=false;
@@ -53,6 +55,8 @@ function render(id){
  }else if(current==='voice'){
   v.append($('#voice-template').content.cloneNode(true));for(let i=0;i<30;i++)$('#voice-meter').append(node('span','voice-bar'));
   $('#voice-back').addEventListener('click',()=>navigate('conversation'));startOrb();voiceController=mountVoice($('#voice-space'),presenceController);
+ }else if(current==='operations'){
+  v.append($('#operations-template').content.cloneNode(true));mountOperations();
  }else if(current==='conversation'){
   v.append($('#conversation-template').content.cloneNode(true));mountConversation();
  }else{
@@ -71,6 +75,24 @@ function render(id){
  }
  links();
 }
+function mountOperations(){
+ const surfaces=$('#operation-surfaces');
+ for(const [ic,title,desc] of [['⌘','Tarefas','Sem dados de execução'],['◇','Autorizações','Nenhuma autorização concedida aqui'],['◎','Agentes','Sem ligação aos agentes'],['▤','Evidências','Sem resultados verificados']]){
+ const card=node('article','spatial-card');card.append(icon(ic),node('h2','',title),node('p','',desc));surfaces.append(card);
+ }
+ const status=$('#mission-status');
+ function refresh(){
+ const list=$('#mission-list');list.replaceChildren();const items=missions.list();$('#mission-count').textContent=items.length+'/20 planos';
+ if(!items.length)list.append(node('p','empty-windows','Ainda não existem planos locais.'));
+ for(const m of items){const panel=node('article','local-window');const content=node('div','window-content');content.append(node('small','window-tag','PLANO LOCAL · NÃO EXECUTADO'),node('h2','',m.title),node('p','mission-text',m.objective));if(m.steps)content.append(node('p','mission-text',m.steps));
+ const stages=node('p','mission-stages','Planeamento local → Autorização pendente no motor → Execução não iniciada → Verificação não realizada');content.append(stages);
+ const actions=node('div','actions');const copyButton=node('button','utility','Copiar plano');copyButton.type='button';copyButton.addEventListener('click',()=>copyText(missions.draft(m.id),status));
+ const send=node('button','primary','Preparar na conversa');send.type='button';send.addEventListener('click',()=>{const next=[conversations.current().draft.trim(),missions.draft(m.id)].filter(Boolean).join('\n\n');if(!conversations.setDraft(next)){status.textContent='O rascunho excede 4000 caracteres.';return}navigate('conversation')});
+ const del=node('button','utility','Eliminar plano');del.type='button';del.addEventListener('click',()=>{if(window.confirm('Eliminar este plano local?')){missions.remove(m.id);refresh();status.textContent='Plano eliminado.'}});actions.append(copyButton,send,del);content.append(actions);panel.append(content);list.append(panel)}
+ }
+ $('#mission-form').addEventListener('submit',e=>{e.preventDefault();if(!missions.add($('#mission-title').value,$('#mission-objective').value,$('#mission-steps').value)){status.textContent='Preenche os campos ou elimina um plano para respeitar o limite.';return}e.target.reset();refresh();status.textContent='Plano guardado apenas nesta sessão.'});refresh();
+}
+
 function renderThreads(){
  const list=$('#thread-list');list.replaceChildren();const active=conversations.current().id;
  for(const t of conversations.list()){
