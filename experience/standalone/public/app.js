@@ -78,6 +78,7 @@ function render(id){
    bottom.append(open);card.append(bottom);$('#env-cards').append(card)
   }
   const el=$('#workspace-draft');saveDraft(current,el);$('#copy-work').addEventListener('click',()=>copy(el,$('#work-status')));
+  $('#send-work').addEventListener('click',()=>{const next=[conversations.current().draft.trim(),el.value.trim()].filter(Boolean).join('\n\n');if(!el.value.trim()||!conversations.setDraft(next)){$('#work-status').textContent='Escreve um pedido válido dentro do limite de 4000 caracteres.';return}drafts.set(env.id,'');navigate('conversation')});
   renderWindows(env)
  }
  links();
@@ -161,6 +162,7 @@ function renderWindows(env){
  const focused=document.activeElement?.getAttribute('data-window-action');
  list.replaceChildren();const state=windows.snapshot(env.id);
  $('#window-count').textContent=state.length+'/3 janelas locais';
+ renderWorkspaceOverview();
  if(!state.length){list.append(node('p','empty-windows','Abre um módulo acima para preparar um pedido contextual.'));return}
  for(const w of state){
   const [ic,title,desc]=env.cards[w.key],key=env.id+':'+w.key;
@@ -172,7 +174,8 @@ function renderWindows(env){
   toggle.addEventListener('click',()=>{windows.toggle(env.id,w.key);renderWindows(env)});
   const close=node('button','utility','×');close.type='button';close.dataset.windowAction=key+':close';close.setAttribute('aria-label','Fechar '+title);close.addEventListener('click',()=>{windows.close(env.id,w.key);renderWindows(env);$('#window-status').textContent=title+' fechado. Rascunho mantido nesta sessão.'});
   const expand=node('button','utility window-expand');expand.type='button';expand.append(icon('expand'));expand.setAttribute('aria-label',(w.expanded?'Restaurar ':'Expandir janela ')+title);expand.setAttribute('aria-pressed',String(w.expanded));expand.dataset.windowAction=key+':expand';expand.addEventListener('click',()=>{windows.expand(env.id,w.key);renderWindows(env)});
-  controls.append(toggle,expand,close);head.append(name,controls);panel.append(head);
+  const earlier=node('button','utility','↑'),later=node('button','utility','↓');for(const [button,delta,label] of [[earlier,-1,'Mover para cima'],[later,1,'Mover para baixo']]){button.type='button';button.dataset.windowAction=key+':move'+delta;button.setAttribute('aria-label',label+' '+title);button.disabled=state.indexOf(w)+delta<0||state.indexOf(w)+delta>=state.length;button.addEventListener('click',()=>{windows.move(env.id,w.key,delta);renderWindows(env)})}
+  controls.append(earlier,later,toggle,expand,close);head.append(name,controls);panel.append(head);
   if(!w.minimized){
    const content=node('div','window-content');content.append(node('p','',desc),node('small','window-tag','SEM DADOS DO MOTOR · RASCUNHO LOCAL'));
    const label=node('label','sr-only','Instruções para '+title);const area=node('textarea');area.id='local-'+env.id+'-'+w.key;label.htmlFor=area.id;area.rows=3;area.maxLength=4000;area.placeholder='O que pretendes fazer?';area.value=windowDrafts.get(key)||'';
@@ -188,6 +191,11 @@ function renderWindows(env){
   list.append(panel)
  }
  if(focused){const restore=[...list.querySelectorAll('[data-window-action]')].find(x=>x.dataset.windowAction===focused);restore?.focus()}
+}
+function renderWorkspaceOverview(){
+ const target=$('#workspace-overview');if(!target)return;target.replaceChildren();
+ for(const group of windows.overview()){const env=environments.find(e=>e.id===group.id);if(!env)continue;const b=node('button','utility',env.name+' · '+group.windows.length);b.type='button';b.setAttribute('aria-current',env.id===current?'page':'false');b.addEventListener('click',()=>navigate(env.id));target.append(b)}
+ if(!target.childElementCount)target.append(node('span','window-tag','Sem janelas abertas nesta sessão.'));
 }
 const command=$('#command-dialog');
 function filterCommands(){
