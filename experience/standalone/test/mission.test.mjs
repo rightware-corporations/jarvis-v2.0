@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createMissionPlanner} from '../public/mission-model.mjs';
+test('mission validation and draft',()=>{const p=createMissionPlanner();assert.equal(p.add(' ','x',''),null);assert.equal(p.add('x','x'.repeat(1201),''),null);const m=p.add(' Pesquisa ','Comparar fontes','Rever fontes');assert.equal(m.title,'Pesquisa');assert.match(p.draft(m.id),/Não executar sem autorização/);m.title='alterado';assert.equal(p.list()[0].title,'Pesquisa');assert.equal(p.remove(m.id),true);assert.equal(p.draft(m.id),null)});
+test('bounded session',()=>{const p=createMissionPlanner();for(let i=0;i<20;i++)assert.ok(p.add('Missão '+i,'Objectivo',''));assert.equal(p.add('extra','x',''),null);assert.equal(p.list().length,20)});
