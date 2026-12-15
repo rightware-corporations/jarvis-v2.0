@@ -15,6 +15,7 @@ const files=new Map([
   ['/icons.mjs',['icons.mjs','text/javascript; charset=utf-8']],
   ['/conversation-model.mjs',['conversation-model.mjs','text/javascript; charset=utf-8']],
   ['/voice-capture.mjs',['voice-capture.mjs','text/javascript; charset=utf-8']],
+  ['/mission-model.mjs',['mission-model.mjs','text/javascript; charset=utf-8']],
   ['/voice-ui.mjs',['voice-ui.mjs','text/javascript; charset=utf-8']],
   ['/favicon.svg',['favicon.svg','image/svg+xml']]
 ]);
