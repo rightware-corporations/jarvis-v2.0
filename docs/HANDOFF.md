@@ -5495,3 +5495,7 @@ HANDOFF-FIRST: baseline ec4bad1962509a8e20616a98c7ac1688a1eaa7c1 confirmed ident
 
 ## 15/12/2026 — JRV-EXP-DEV 0.7 motion engineering (ChatGPT)
 HANDOFF-FIRST: baseline 6436d44266323e70aa7d58fbdb74759859ba16ba identical, push workflow runs 0. Prior handoff, CSS, app and Presence renderer inspected; reuse existing scene lifecycle and CSS, no new animation library. Added directional scene transitions, atmospheric grid, actual navigation index, active rail marker, focus/press interactions, mobile motion control and reduced-motion overrides. Existing voice teardown and Presence engine preserved. Webflow-inspired CSS, not Webflow export. No backend, auth, MCP, model, dependencies or runtime changes. GitHub writes only; npm test, browser, mobile visual acceptance NOT_RUN. Next: isolated verification of DEV 0.6/0.7 and spatial refinement; no release claim. HANDOFF-LAST.
+
+
+## 15/12/2026 — JRV-EXP-DEV 0.8 spatial continuity
+HANDOFF-FIRST: baseline b64b9054da13cda113f709c3e0effd7d02de9b03 identical; two prior attempts stopped before writes on anchor mismatch. Exact unique anchors verified. Added session workspace overview, window reorder controls, transfer of contextual draft to conversation; retained per-environment limit and no persistent storage. Added Node test for overview/order/isolation. GitHub writes only; npm test and browser NOT_RUN. No runtime, dependencies, backend or auth changes. Next DEV 0.9 validation/consolidation before further feature work. HANDOFF-LAST.
